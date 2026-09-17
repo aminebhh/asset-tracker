@@ -1,0 +1,218 @@
+import { v } from "convex/values";
+import { mutation, query } from "./_generated/server";
+import { exitReasonValidator } from "./schema";
+import type { Id } from "./_generated/dataModel";
+
+const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
+
+/** Filtre côté serveur par référence / plaque / désignation / propriétaire. */
+function matches(item: Record<string, unknown>, q: string): boolean {
+  const needle = norm(q);
+  const fields = [
+    item.reference,
+    item.label,
+    item.ownerName,
+    item.plateNumber,
+    item.brand,
+    item.model,
+    item.color,
+    item.notes,
+  ];
+  return fields.some((f) => typeof f === "string" && norm(f).includes(needle));
+}
+
+/** Recherche d'un bien (écran principal). Statut + catégorie optionnels. */
+export const searchItems = query({
+  args: {
+    q: v.optional(v.string()),
+    status: v.optional(v.union(v.literal("en_stock"), v.literal("sorti"))),
+    category: v.optional(
+      v.union(
+        v.literal("automobile"),
+        v.literal("moto"),
+        v.literal("velo"),
+        v.literal("electromenager"),
+        v.literal("outil"),
+        v.literal("autre"),
+      ),
+    ),
+  },
+  handler: async (ctx, { q, status, category }) => {
+    let items;
+    if (status) {
+      items = await ctx.db
+        .query("items")
+        .withIndex("status", (i) => i.eq("status", status))
+        .collect();
+    } else {
+      items = await ctx.db.query("items").collect();
+    }
+    if (category) items = items.filter((i) => i.category === category);
+    if (q && q.trim()) items = items.filter((i) => matches(i, q));
+    items.sort((a, b) => b.enteredAt - a.enteredAt);
+
+    const locationIds = [
+      ...new Set(items.map((i) => i.locationId).filter(Boolean)),
+    ] as Array<string>;
+    const locations = await Promise.all(
+      locationIds.map((id) => ctx.db.get(id as Id<"locations">)),
+    );
+    const locMap = new Map(
+      locations.map((l) => [l?._id, l ? `${l.code} — ${l.label}` : null]),
+    );
+
+    return items.slice(0, 60).map((i) => ({
+      ...i,
+      locationLabel: i.locationId ? locMap.get(i.locationId) ?? null : null,
+    }));
+  },
+});
+
+/** Détail d'un bien avec son historique d'entrées/sorties. */
+export const getItem = query({
+  args: { id: v.id("items") },
+  handler: async (ctx, { id }) => {
+    const item = await ctx.db.get(id);
+    if (!item) return null;
+    const location = item.locationId
+      ? await ctx.db.get(item.locationId)
+      : null;
+    const movements = (
+      await ctx.db
+        .query("movements")
+        .withIndex("itemId", (m) => m.eq("itemId", id))
+        .collect()
+    ).sort((a, b) => b.at - a.at);
+    return { item, location, movements };
+  },
+});
+
+export const listLocations = query({
+  args: {},
+  handler: async (ctx) => {
+    const locations = await ctx.db.query("locations").collect();
+    return locations.sort((a, b) => a.code.localeCompare(b.code));
+  },
+});
+
+/** Statistiques simples pour l'en-tête du parc. */
+export const getStats = query({
+  args: {},
+  handler: async (ctx) => {
+    const items = await ctx.db.query("items").collect();
+    const enStock = items.filter((i) => i.status === "en_stock").length;
+    const sortis = items.filter((i) => i.status === "sorti").length;
+    const automobiles = items.filter(
+      (i) => i.category === "automobile" || i.category === "moto",
+    ).length;
+    return { total: items.length, enStock, sortis, automobiles };
+  },
+});
+
+function makeReference(now: number): string {
+  const year = new Date(now).getFullYear();
+  return `BS-${year}-`;
+}
+
+/** Enregistre une ENTRÉE de bien saisi (création ou re-entrée après sortie). */
+export const registerEntry = mutation({
+  args: {
+    label: v.string(),
+    category: v.union(
+      v.literal("automobile"),
+      v.literal("moto"),
+      v.literal("velo"),
+      v.literal("electromenager"),
+      v.literal("outil"),
+      v.literal("autre"),
+    ),
+    ownerName: v.string(),
+    plateNumber: v.optional(v.string()),
+    brand: v.optional(v.string()),
+    model: v.optional(v.string()),
+    color: v.optional(v.string()),
+    notes: v.optional(v.string()),
+    ownerPhone: v.optional(v.string()),
+    locationId: v.optional(v.id("locations")),
+  },
+  handler: async (ctx, args) => {
+    const now = Date.now();
+    const count = (await ctx.db.query("items").collect()).length + 1;
+    const reference = `${makeReference(now)}${String(count).padStart(4, "0")}`;
+
+    const itemId = await ctx.db.insert("items", {
+      ...args,
+      reference,
+      status: "en_stock",
+      enteredAt: now,
+    });
+    await ctx.db.insert("movements", {
+      itemId,
+      type: "entree",
+      at: now,
+      locationId: args.locationId,
+      note: "Entrée du bien au parc municipal",
+    });
+    return itemId;
+  },
+});
+
+/** Enregistre une SORTIE (restitution, enlèvement, transfert...). */
+export const registerExit = mutation({
+  args: {
+    itemId: v.id("items"),
+    reason: exitReasonValidator,
+    note: v.optional(v.string()),
+  },
+  handler: async (ctx, { itemId, reason, note }) => {
+    const now = Date.now();
+    const item = await ctx.db.get(itemId);
+    if (!item) throw new Error("Bien introuvable");
+    if (item.status === "sorti") {
+      throw new Error("Ce bien est déjà sorti du parc");
+    }
+    await ctx.db.patch(itemId, {
+      status: "sorti",
+      exitedAt: now,
+      exitReason: reason,
+      locationId: undefined,
+    });
+    await ctx.db.insert("movements", {
+      itemId,
+      type: "sortie",
+      at: now,
+      exitReason: reason,
+      note,
+    });
+  },
+});
+
+/** Remet un bien sorti en stock (nouvelle entrée). */
+export const reenterItem = mutation({
+  args: {
+    itemId: v.id("items"),
+    locationId: v.optional(v.id("locations")),
+  },
+  handler: async (ctx, { itemId, locationId }) => {
+    const now = Date.now();
+    const item = await ctx.db.get(itemId);
+    if (!item) throw new Error("Bien introuvable");
+    if (item.status === "en_stock") {
+      throw new Error("Ce bien est déjà au parc");
+    }
+    await ctx.db.patch(itemId, {
+      status: "en_stock",
+      enteredAt: now,
+      exitedAt: undefined,
+      exitReason: undefined,
+      locationId,
+    });
+    await ctx.db.insert("movements", {
+      itemId,
+      type: "entree",
+      at: now,
+      locationId,
+      note: "Ré-entrée du bien au parc",
+    });
+  },
+});

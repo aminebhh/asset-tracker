@@ -1,0 +1,17 @@
+{
+  "name": "Parc Municipal — Registre des biens saisis",
+  "short_name": "Parc Municipal",
+  "description": "Gestion des entrées, sorties et emplacements des biens saisis au parc municipal",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0f2c5c",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
