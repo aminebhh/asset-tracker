@@ -2,27 +2,19 @@ import type { TranslationKey } from "@/i18n/translations";
 import { translations } from "@/i18n/translations";
 import type { Lang } from "@/i18n/translations";
 
-/** Séquenceur simple pour les identifiants de feuilles/colonnes Excel. */
-let counter = 0;
-function nextId(): number {
-  counter = (counter + 1) % 1_000_000;
-  return counter;
-}
-
 /**
- * Exporte une liste de lignes au format "XML Spreadsheet 2003" (.xls).
+ * Construit le document "XML Spreadsheet 2003" (.xls) — pur et testable.
  * Format XML natif d'Excel, compatible LibreOffice, supporte l'encodage UTF-8
  * (nécessaire pour l'arabe) sans dépendance externe.
  */
-export function exportToXls(options: {
-  filename: string;
+export function buildXlsXml(options: {
   sheetName: string;
   title: string;
   lang: Lang;
   headers: Array<{ key: string; label: TranslationKey }>;
   rows: Array<Record<string, string>>;
-}): void {
-  const { filename, sheetName, title, lang, headers, rows } = options;
+}): string {
+  const { sheetName, title, lang, headers, rows } = options;
   const now = new Date();
   const generated = now.toLocaleString(lang === "ar" ? "ar-MA" : "fr-FR");
   const t = (k: TranslationKey) => translations[lang][k];
@@ -34,8 +26,7 @@ export function exportToXls(options: {
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
 
-  const id = nextId();
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+  return `<?xml version="1.0" encoding="UTF-8"?>
 <?mso-application progid="Excel.Sheet"?>
 <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
 <head>
@@ -63,7 +54,7 @@ export function exportToXls(options: {
  <tr><td colspan="${headers.length}">${t("generatedOn")} ${generated}</td></tr>
  <tr></tr>
  <tr>${headers
-   .map((h) => `<th>${esc(h.label)}</th>`)
+   .map((h) => `<th>${esc(t(h.label))}</th>`)
    .join("")}</tr>
 ${rows
   .map(
@@ -76,6 +67,22 @@ ${rows
 </table>
 </body>
 </html>`;
+}
+
+/**
+ * Exporte une liste de lignes au format .xls (téléchargement navigateur).
+ */
+export function exportToXls(options: {
+  filename: string;
+  sheetName: string;
+  title: string;
+  lang: Lang;
+  headers: Array<{ key: string; label: TranslationKey }>;
+  rows: Array<Record<string, string>>;
+}): void {
+  const { filename, ...builderOptions } = options;
+  const xml = buildXlsXml(builderOptions);
+  const now = new Date();
 
   const blob = new Blob(["\ufeff" + xml], {
     type: "application/vnd.ms-excel;charset=utf-8",
