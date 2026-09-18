@@ -29,6 +29,8 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { AppHeader } from "@/components/AppHeader";
 import { useAuth } from "@/hooks/use-auth";
+import { useI18n } from "@/i18n/I18nContext";
+import type { TranslationKey } from "@/i18n/translations";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
@@ -73,56 +75,58 @@ type ItemDoc = {
   enteredAt: number;
   exitedAt?: number;
   exitReason?: "restitution" | "enlevement" | "transfert" | "autre";
+  exitPvNumber?: string;
+  exitReceiptNumber?: string;
   locationLabel?: string | null;
 };
 
-const CATEGORY_LABELS: Record<ItemDoc["category"], string> = {
-  automobile: "Automobile",
-  moto: "Moto",
-  velo: "Vélo",
-  electromenager: "Électroménager",
-  outil: "Outil",
-  autre: "Autre",
+type MovementDoc = {
+  _id: Id<"movements">;
+  type: "entree" | "sortie";
+  at: number;
+  exitDate?: number;
+  exitReason?: "restitution" | "enlevement" | "transfert" | "autre";
+  pvNumber?: string;
+  receiptNumber?: string;
+  note?: string;
 };
 
-const REASON_LABELS: Record<
+const CATEGORY_KEYS: Record<ItemDoc["category"], TranslationKey> = {
+  automobile: "catAutomobile",
+  moto: "catMoto",
+  velo: "catVelo",
+  electromenager: "catElectromenager",
+  outil: "catOutil",
+  autre: "catAutre",
+};
+
+const REASON_KEYS: Record<
   NonNullable<ItemDoc["exitReason"]>,
-  string
+  TranslationKey
 > = {
-  restitution: "Restitution au propriétaire",
-  enlevement: "Enlèvement (fourrière)",
-  transfert: "Transfert (justice / autre service)",
-  autre: "Autre motif",
+  restitution: "reasonRestitution",
+  enlevement: "reasonEnlevement",
+  transfert: "reasonTransfert",
+  autre: "reasonAutre",
 };
 
-function formatDate(ts: number) {
-  return new Date(ts).toLocaleDateString("fr-FR", {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  });
+function todayIso(): string {
+  const d = new Date();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${mm}-${dd}`;
 }
 
-function formatDateTime(ts: number) {
-  return new Date(ts).toLocaleString("fr-FR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-function StatusBadge({ status }: { status: ItemDoc["status"] }) {
+function StatusBadge({ status, label }: { status: ItemDoc["status"]; label: string }) {
   return status === "en_stock" ? (
     <Badge className="gap-1.5 rounded-full bg-primary/10 text-primary hover:bg-primary/10">
       <CircleDot className="size-3" />
-      En stock
+      {label}
     </Badge>
   ) : (
     <Badge variant="secondary" className="gap-1.5 rounded-full">
       <PackageOpen className="size-3" />
-      Sorti
+      {label}
     </Badge>
   );
 }
@@ -135,6 +139,7 @@ type DialogMode =
 
 export default function Dashboard() {
   const { user } = useAuth();
+  const { t, lang } = useI18n();
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<"all" | "en_stock" | "sorti">("all");
   const [category, setCategory] = useState<string>("all");
@@ -145,9 +150,7 @@ export default function Dashboard() {
     q: q.trim() || undefined,
     status: status === "all" ? undefined : status,
     category:
-      category === "all"
-        ? undefined
-        : (category as ItemDoc["category"]),
+      category === "all" ? undefined : (category as ItemDoc["category"]),
   });
   const locations = useQuery(api.assets.listLocations) ?? [];
   const stats = useQuery(api.assets.getStats) ?? null;
@@ -166,6 +169,22 @@ export default function Dashboard() {
     bootstrap().catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const formatDate = (ts: number) =>
+    new Date(ts).toLocaleDateString(lang === "ar" ? "ar-MA" : "fr-FR", {
+      day: "2-digit",
+      month: "long",
+      year: "numeric",
+    });
+
+  const formatDateTime = (ts: number) =>
+    new Date(ts).toLocaleString(lang === "ar" ? "ar-MA" : "fr-FR", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
 
   const handleEntry = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -187,12 +206,12 @@ export default function Dashboard() {
             ? (String(fd.get("locationId")) as Id<"locations">)
             : undefined,
       });
-      toast.success("Bien enregistré — entrée au parc confirmée");
+      toast.success(t("entrySuccess"));
       setDialog({ kind: "none" });
       setSelectedId(id);
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : "Erreur lors de l'enregistrement",
+        err instanceof Error ? err.message : t("errorGeneric"),
       );
     }
   };
@@ -201,19 +220,29 @@ export default function Dashboard() {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     const item = (dialog as { kind: "exit"; item: ItemDoc }).item;
+    const exitDate = String(fd.get("exitDate") ?? "").trim();
+    const pvNumber = String(fd.get("pvNumber") ?? "").trim();
+    const receiptNumber = String(fd.get("receiptNumber") ?? "").trim();
+    if (!exitDate || !pvNumber || !receiptNumber) {
+      toast.error(t("requiredHint"));
+      return;
+    }
     try {
       await registerExit({
         itemId: item._id,
         reason: String(fd.get("reason") ?? "autre") as NonNullable<
           ItemDoc["exitReason"]
         >,
+        exitDate,
+        pvNumber,
+        receiptNumber,
         note: String(fd.get("note") ?? "").trim() || undefined,
       });
-      toast.success("Sortie enregistrée");
+      toast.success(t("exitSuccess"));
       setDialog({ kind: "none" });
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : "Erreur lors de la sortie",
+        err instanceof Error ? err.message : t("exitError"),
       );
     }
   };
@@ -230,14 +259,19 @@ export default function Dashboard() {
             ? (String(fd.get("locationId")) as Id<"locations">)
             : undefined,
       });
-      toast.success("Ré-entrée au parc enregistrée");
+      toast.success(t("reenterSuccess"));
       setDialog({ kind: "none" });
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : "Erreur lors de la ré-entrée",
+        err instanceof Error ? err.message : t("reenterError"),
       );
     }
   };
+
+  const foundLabel =
+    results === undefined
+      ? t("searching")
+      : `${results.length} ${results.length > 1 ? t("foundMany") : t("foundOne")}`;
 
   return (
     <div className="min-h-screen bg-background">
@@ -248,13 +282,13 @@ export default function Dashboard() {
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div>
             <p className="text-sm font-medium text-muted-foreground">
-              Registre du parc municipal
+              {t("registry")}
             </p>
             <h1 className="mt-1 text-3xl font-semibold tracking-tight">
-              Rechercher un bien
+              {t("searchTitle")}
             </h1>
             <p className="mt-1.5 text-sm text-muted-foreground">
-              Par référence, plaque, désignation ou propriétaire.
+              {t("searchHint")}
             </p>
           </div>
           <Button
@@ -262,17 +296,17 @@ export default function Dashboard() {
             onClick={() => setDialog({ kind: "entry" })}
           >
             <LogIn className="size-4" />
-            Nouvelle entrée
+            {t("newEntry")}
           </Button>
         </div>
 
         {/* Stat tiles */}
         <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
           {[
-            { label: "Biens enregistrés", value: stats?.total ?? null, icon: Hash },
-            { label: "En stock", value: stats?.enStock ?? null, icon: PackageOpen },
-            { label: "Sorties", value: stats?.sortis ?? null, icon: LogOut },
-            { label: "Automobiles & motos", value: stats?.automobiles ?? null, icon: Car },
+            { label: t("statTotal"), value: stats?.total ?? null, icon: Hash },
+            { label: t("statStock"), value: stats?.enStock ?? null, icon: PackageOpen },
+            { label: t("statExits"), value: stats?.sortis ?? null, icon: LogOut },
+            { label: t("statVehicles"), value: stats?.automobiles ?? null, icon: Car },
           ].map((s) => (
             <Card key={s.label} className="shadow-card">
               <CardContent className="flex items-center gap-4 p-5">
@@ -295,12 +329,12 @@ export default function Dashboard() {
           <CardContent className="p-5">
             <div className="flex flex-col gap-3 md:flex-row">
               <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
-                  placeholder="BS-2026-0007, AB-123-CD, Renault Clio, Diallo…"
-                  className="h-10 pl-9"
+                  placeholder={t("searchPlaceholder")}
+                  className="h-10 ps-9"
                 />
               </div>
               <Select value={status} onValueChange={(v) => setStatus(v as typeof status)}>
@@ -308,9 +342,9 @@ export default function Dashboard() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Tous les statuts</SelectItem>
-                  <SelectItem value="en_stock">En stock</SelectItem>
-                  <SelectItem value="sorti">Sorti</SelectItem>
+                  <SelectItem value="all">{t("allStatuses")}</SelectItem>
+                  <SelectItem value="en_stock">{t("inStock")}</SelectItem>
+                  <SelectItem value="sorti">{t("out")}</SelectItem>
                 </SelectContent>
               </Select>
               <Select value={category} onValueChange={setCategory}>
@@ -318,10 +352,10 @@ export default function Dashboard() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Toutes catégories</SelectItem>
-                  {(Object.keys(CATEGORY_LABELS) as ItemDoc["category"][]).map((c) => (
+                  <SelectItem value="all">{t("allCategories")}</SelectItem>
+                  {(Object.keys(CATEGORY_KEYS) as ItemDoc["category"][]).map((c) => (
                     <SelectItem key={c} value={c}>
-                      {CATEGORY_LABELS[c]}
+                      {t(CATEGORY_KEYS[c])}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -333,14 +367,8 @@ export default function Dashboard() {
         {/* Results table */}
         <Card className="mt-6 shadow-card">
           <CardHeader className="pb-3">
-            <CardTitle className="text-base">
-              {results === undefined
-                ? "Recherche…"
-                : `${results.length} bien${results.length > 1 ? "s" : ""} trouvé${results.length > 1 ? "s" : ""}`}
-            </CardTitle>
-            <CardDescription>
-              Cliquez sur une ligne pour ouvrir la fiche du bien.
-            </CardDescription>
+            <CardTitle className="text-base">{foundLabel}</CardTitle>
+            <CardDescription>{t("tableHint")}</CardDescription>
           </CardHeader>
           <CardContent className="px-0 pb-2">
             {results === undefined ? (
@@ -354,21 +382,20 @@ export default function Dashboard() {
                 <div className="flex size-12 items-center justify-center rounded-2xl bg-muted">
                   <ScanSearch className="size-6 text-muted-foreground" />
                 </div>
-                <p className="font-medium">Aucun bien trouvé</p>
+                <p className="font-medium">{t("noResultsTitle")}</p>
                 <p className="max-w-sm text-sm text-muted-foreground">
-                  Vérifiez la référence ou le plaque d'immatriculation, ou
-                  enregistrez une nouvelle entrée.
+                  {t("noResultsText")}
                 </p>
               </div>
             ) : (
               <Table>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
-                    <TableHead className="pl-6">Référence</TableHead>
-                    <TableHead>Désignation</TableHead>
-                    <TableHead className="hidden md:table-cell">Propriétaire</TableHead>
-                    <TableHead className="hidden lg:table-cell">Emplacement</TableHead>
-                    <TableHead className="pr-6 text-right">Statut</TableHead>
+                    <TableHead className="ps-6">{t("thReference")}</TableHead>
+                    <TableHead>{t("thDesignation")}</TableHead>
+                    <TableHead className="hidden md:table-cell">{t("thOwner")}</TableHead>
+                    <TableHead className="hidden lg:table-cell">{t("thLocation")}</TableHead>
+                    <TableHead className="pe-6 text-end">{t("thStatus")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -378,7 +405,7 @@ export default function Dashboard() {
                       onClick={() => setSelectedId(item._id)}
                       className="cursor-pointer"
                     >
-                      <TableCell className="pl-6 font-mono text-xs text-muted-foreground">
+                      <TableCell className="ps-6 font-mono text-xs text-muted-foreground">
                         {item.reference}
                       </TableCell>
                       <TableCell>
@@ -398,8 +425,11 @@ export default function Dashboard() {
                           ? item.locationLabel ?? "—"
                           : "—"}
                       </TableCell>
-                      <TableCell className="pr-6 text-right">
-                        <StatusBadge status={item.status} />
+                      <TableCell className="pe-6 text-end">
+                        <StatusBadge
+                          status={item.status}
+                          label={item.status === "en_stock" ? t("inStock") : t("out")}
+                        />
                       </TableCell>
                     </TableRow>
                   ))}
@@ -415,7 +445,7 @@ export default function Dashboard() {
           onClick={() => setSelectedId(null)}
         >
           <div
-            className="h-full w-full max-w-lg overflow-y-auto border-l border-border bg-background shadow-card-lg"
+            className="h-full w-full max-w-lg overflow-y-auto border-s border-border bg-background shadow-card-lg"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-border/60 bg-background/90 px-6 py-4 backdrop-blur-md">
@@ -425,7 +455,7 @@ export default function Dashboard() {
                 className="size-8"
                 onClick={() => setSelectedId(null)}
               >
-                <ArrowLeft className="size-4" />
+                <ArrowLeft className="size-4 rtl:rotate-180" />
               </Button>
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold">
@@ -435,8 +465,13 @@ export default function Dashboard() {
                   {detail.item.reference}
                 </p>
               </div>
-              <div className="ml-auto">
-                <StatusBadge status={detail.item.status} />
+              <div className="ms-auto">
+                <StatusBadge
+                  status={detail.item.status}
+                  label={
+                    detail.item.status === "en_stock" ? t("inStock") : t("out")
+                  }
+                />
               </div>
             </div>
 
@@ -445,7 +480,7 @@ export default function Dashboard() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="rounded-xl border border-border/70 bg-card p-4 shadow-card">
                   <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    <User className="size-3.5" /> Propriétaire
+                    <User className="size-3.5" /> {t("ownerCard")}
                   </p>
                   <p className="mt-2 text-sm font-medium">{detail.item.ownerName}</p>
                   {detail.item.ownerPhone && (
@@ -456,26 +491,26 @@ export default function Dashboard() {
                 </div>
                 <div className="rounded-xl border border-border/70 bg-card p-4 shadow-card">
                   <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    <MapPin className="size-3.5" /> Emplacement
+                    <MapPin className="size-3.5" /> {t("locationCard")}
                   </p>
                   {detail.item.status === "en_stock" ? (
                     <p className="mt-2 text-sm font-medium">
                       {detail.location
                         ? `${detail.location.code} — ${detail.location.label}`
-                        : "Non assigné"}
+                        : t("notAssigned")}
                     </p>
                   ) : (
                     <p className="mt-2 text-sm text-muted-foreground">
-                      Bien sorti du parc
+                      {t("exitedNote")}
                     </p>
                   )}
                 </div>
                 <div className="rounded-xl border border-border/70 bg-card p-4 shadow-card">
                   <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    <Car className="size-3.5" /> Description
+                    <Car className="size-3.5" /> {t("descCard")}
                   </p>
                   <p className="mt-2 text-sm font-medium">
-                    {CATEGORY_LABELS[detail.item.category]}
+                    {t(CATEGORY_KEYS[detail.item.category])}
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {[
@@ -490,19 +525,27 @@ export default function Dashboard() {
                 </div>
                 <div className="rounded-xl border border-border/70 bg-card p-4 shadow-card">
                   <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    <ClipboardList className="size-3.5" /> Dates clés
+                    <ClipboardList className="size-3.5" /> {t("datesCard")}
                   </p>
                   <p className="mt-2 text-xs text-muted-foreground">
-                    Entrée : {formatDate(detail.item.enteredAt)}
+                    {t("entryDateLabel")} : {formatDate(detail.item.enteredAt)}
                   </p>
                   {detail.item.exitedAt && (
                     <p className="mt-1 text-xs text-muted-foreground">
-                      Sortie : {formatDate(detail.item.exitedAt)}
+                      {t("exitDateLabel")} : {formatDate(detail.item.exitedAt)}
                     </p>
                   )}
                   {detail.item.exitReason && (
                     <p className="mt-1 text-xs text-muted-foreground">
-                      Motif : {REASON_LABELS[detail.item.exitReason]}
+                      {t("reasonLabel")} : {t(REASON_KEYS[detail.item.exitReason])}
+                    </p>
+                  )}
+                  {detail.item.exitPvNumber && (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {t("thPv")} : {detail.item.exitPvNumber}
+                      {detail.item.exitReceiptNumber
+                        ? ` · ${t("thReceipt")} : ${detail.item.exitReceiptNumber}`
+                        : ""}
                     </p>
                   )}
                 </div>
@@ -518,14 +561,14 @@ export default function Dashboard() {
 
               {/* Movements */}
               <div>
-                <p className="text-sm font-semibold">Historique des mouvements</p>
+                <p className="text-sm font-semibold">{t("history")}</p>
                 <div className="mt-4 space-y-4">
                   {detail.movements.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
-                      Aucun mouvement enregistré.
+                      {t("noMovements")}
                     </p>
                   ) : (
-                    detail.movements.map((m) => (
+                    (detail.movements as MovementDoc[]).map((m) => (
                       <div key={m._id} className="flex gap-3">
                         <span
                           className={
@@ -536,13 +579,17 @@ export default function Dashboard() {
                         />
                         <div>
                           <p className="text-sm font-medium">
-                            {m.type === "entree" ? "Entrée" : "Sortie"}
+                            {m.type === "entree" ? t("entree") : t("sortie")}
                             {m.type === "sortie" && m.exitReason
-                              ? ` — ${REASON_LABELS[m.exitReason]}`
+                              ? ` — ${t(REASON_KEYS[m.exitReason])}`
                               : ""}
                           </p>
                           <p className="text-xs text-muted-foreground">
                             {formatDateTime(m.at)}
+                            {m.pvNumber ? ` · ${t("pvShort")} ${m.pvNumber}` : ""}
+                            {m.receiptNumber
+                              ? ` · ${t("receiptShort")} ${m.receiptNumber}`
+                              : ""}
                             {m.note ? ` · ${m.note}` : ""}
                           </p>
                         </div>
@@ -562,7 +609,7 @@ export default function Dashboard() {
                   onClick={() => setDialog({ kind: "exit", item: detail.item })}
                 >
                   <LogOut className="size-4" />
-                  Enregistrer une sortie
+                  {t("confirmExit")}
                 </Button>
               ) : (
                 <Button
@@ -572,7 +619,7 @@ export default function Dashboard() {
                   }
                 >
                   <LogIn className="size-4" />
-                  Ré-entrer au parc
+                  {t("reenterBtn")}
                 </Button>
               )}
             </div>
@@ -593,70 +640,68 @@ export default function Dashboard() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-lg">
                 <LogIn className="size-5 text-primary" />
-                Nouvelle entrée au parc
+                {t("entryTitle")}
               </CardTitle>
-              <CardDescription>
-                La référence est attribuée automatiquement.
-              </CardDescription>
+              <CardDescription>{t("entryDesc")}</CardDescription>
             </CardHeader>
             <form onSubmit={handleEntry}>
               <CardContent className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2 sm:col-span-2">
-                  <Label htmlFor="label">Désignation du bien *</Label>
+                  <Label htmlFor="label">{t("fLabel")} *</Label>
                   <Input
                     id="label"
                     name="label"
                     required
-                    placeholder="Ex : Renault Clio grise, tondeuse Stihl…"
+                    placeholder={t("fLabelPh")}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Catégorie *</Label>
+                  <Label>{t("fCategory")} *</Label>
                   <Select name="category" defaultValue="automobile">
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {(Object.keys(CATEGORY_LABELS) as ItemDoc["category"][]).map((c) => (
+                      {(Object.keys(CATEGORY_KEYS) as ItemDoc["category"][]).map((c) => (
                         <SelectItem key={c} value={c}>
-                          {CATEGORY_LABELS[c]}
+                          {t(CATEGORY_KEYS[c])}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="plateNumber">Plaque d'immatriculation</Label>
-                  <Input id="plateNumber" name="plateNumber" placeholder="AB-123-CD" />
+                  <Label htmlFor="plateNumber">{t("fPlate")}</Label>
+                  <Input id="plateNumber" name="plateNumber" placeholder={t("fPlatePh")} />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="ownerName">Propriétaire / détenteur *</Label>
-                  <Input id="ownerName" name="ownerName" required placeholder="Nom complet" />
+                  <Label htmlFor="ownerName">{t("fOwner")} *</Label>
+                  <Input id="ownerName" name="ownerName" required placeholder={t("fOwnerPh")} />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="ownerPhone">Téléphone</Label>
-                  <Input id="ownerPhone" name="ownerPhone" placeholder="06 12 34 56 78" />
+                  <Label htmlFor="ownerPhone">{t("fPhone")}</Label>
+                  <Input id="ownerPhone" name="ownerPhone" placeholder={t("fPhonePh")} />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="brand">Marque</Label>
-                  <Input id="brand" name="brand" placeholder="Renault" />
+                  <Label htmlFor="brand">{t("fBrand")}</Label>
+                  <Input id="brand" name="brand" placeholder={t("fBrandPh")} />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="model">Modèle</Label>
-                  <Input id="model" name="model" placeholder="Clio IV" />
+                  <Label htmlFor="model">{t("fModel")}</Label>
+                  <Input id="model" name="model" placeholder={t("fModelPh")} />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="color">Couleur</Label>
-                  <Input id="color" name="color" placeholder="Gris" />
+                  <Label htmlFor="color">{t("fColor")}</Label>
+                  <Input id="color" name="color" placeholder={t("fColorPh")} />
                 </div>
                 <div className="space-y-2">
-                  <Label>Emplacement</Label>
+                  <Label>{t("fLocation")}</Label>
                   <Select name="locationId" defaultValue="none">
                     <SelectTrigger>
-                      <SelectValue placeholder="Choisir…" />
+                      <SelectValue placeholder={t("choose")} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="none">Non assigné</SelectItem>
+                      <SelectItem value="none">{t("fLocationNone")}</SelectItem>
                       {locations.map((l) => (
                         <SelectItem key={l._id} value={l._id}>
                           {l.code} — {l.label}
@@ -666,12 +711,12 @@ export default function Dashboard() {
                   </Select>
                 </div>
                 <div className="space-y-2 sm:col-span-2">
-                  <Label htmlFor="notes">Observations</Label>
+                  <Label htmlFor="notes">{t("fNotes")}</Label>
                   <Textarea
                     id="notes"
                     name="notes"
                     rows={2}
-                    placeholder="État du bien, rayures, accessoires…"
+                    placeholder={t("fNotesPh")}
                   />
                 </div>
               </CardContent>
@@ -681,16 +726,16 @@ export default function Dashboard() {
                   variant="outline"
                   onClick={() => setDialog({ kind: "none" })}
                 >
-                  Annuler
+                  {t("cancel")}
                 </Button>
-                <Button type="submit">Enregistrer l'entrée</Button>
+                <Button type="submit">{t("saveEntry")}</Button>
               </div>
             </form>
           </Card>
         </div>
       )}
 
-      {/* Exit dialog */}
+      {/* Exit dialog — date + n° PV + n° reçu obligatoires */}
       {dialog.kind === "exit" && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/25 p-4 backdrop-blur-[2px]"
@@ -703,7 +748,7 @@ export default function Dashboard() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-lg">
                 <LogOut className="size-5 text-destructive" />
-                Sortie du parc
+                {t("exitTitle")}
               </CardTitle>
               <CardDescription>
                 {dialog.item.label} · {dialog.item.reference}
@@ -712,16 +757,16 @@ export default function Dashboard() {
             <form onSubmit={handleExit}>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <Label>Motif de sortie *</Label>
+                  <Label>{t("exitReason")} *</Label>
                   <Select name="reason" defaultValue="restitution">
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {(Object.keys(REASON_LABELS) as Array<NonNullable<ItemDoc["exitReason"]>>).map(
+                      {(Object.keys(REASON_KEYS) as Array<NonNullable<ItemDoc["exitReason"]>>).map(
                         (r) => (
                           <SelectItem key={r} value={r}>
-                            {REASON_LABELS[r]}
+                            {t(REASON_KEYS[r])}
                           </SelectItem>
                         ),
                       )}
@@ -729,12 +774,46 @@ export default function Dashboard() {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="exit-note">Note</Label>
+                  <Label htmlFor="exitDate">{t("exitDate")} *</Label>
+                  <Input
+                    id="exitDate"
+                    name="exitDate"
+                    type="date"
+                    required
+                    defaultValue={todayIso()}
+                    max={todayIso()}
+                  />
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="pvNumber">{t("pvNumber")} *</Label>
+                    <Input
+                      id="pvNumber"
+                      name="pvNumber"
+                      required
+                      placeholder={t("pvPh")}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="receiptNumber">{t("receiptNumber")} *</Label>
+                    <Input
+                      id="receiptNumber"
+                      name="receiptNumber"
+                      required
+                      placeholder={t("receiptPh")}
+                    />
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {t("requiredHint")}
+                </p>
+                <div className="space-y-2">
+                  <Label htmlFor="exit-note">{t("exitNote")}</Label>
                   <Textarea
                     id="exit-note"
                     name="note"
                     rows={2}
-                    placeholder="Ex : restitué contre décharge signée"
+                    placeholder={t("exitNotePh")}
                   />
                 </div>
               </CardContent>
@@ -744,10 +823,10 @@ export default function Dashboard() {
                   variant="outline"
                   onClick={() => setDialog({ kind: "none" })}
                 >
-                  Annuler
+                  {t("cancel")}
                 </Button>
                 <Button type="submit" variant="destructive">
-                  Confirmer la sortie
+                  {t("confirmExit")}
                 </Button>
               </div>
             </form>
@@ -768,7 +847,7 @@ export default function Dashboard() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-lg">
                 <LogIn className="size-5 text-primary" />
-                Ré-entrée au parc
+                {t("reenterTitle")}
               </CardTitle>
               <CardDescription>
                 {dialog.item.label} · {dialog.item.reference}
@@ -777,13 +856,13 @@ export default function Dashboard() {
             <form onSubmit={handleReenter}>
               <CardContent>
                 <div className="space-y-2">
-                  <Label>Nouvel emplacement</Label>
+                  <Label>{t("newLocation")}</Label>
                   <Select name="locationId" defaultValue="none">
                     <SelectTrigger>
-                      <SelectValue placeholder="Choisir…" />
+                      <SelectValue placeholder={t("choose")} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="none">Non assigné</SelectItem>
+                      <SelectItem value="none">{t("fLocationNone")}</SelectItem>
                       {locations.map((l) => (
                         <SelectItem key={l._id} value={l._id}>
                           {l.code} — {l.label}
@@ -799,9 +878,9 @@ export default function Dashboard() {
                   variant="outline"
                   onClick={() => setDialog({ kind: "none" })}
                 >
-                  Annuler
+                  {t("cancel")}
                 </Button>
-                <Button type="submit">Confirmer la ré-entrée</Button>
+                <Button type="submit">{t("confirmReenter")}</Button>
               </div>
             </form>
           </Card>

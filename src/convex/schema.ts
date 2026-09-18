@@ -80,6 +80,8 @@ const schema = defineSchema(
       enteredAt: v.number(), // date d'entrée (dernier séjour)
       exitedAt: v.optional(v.number()),
       exitReason: v.optional(exitReasonValidator),
+      exitPvNumber: v.optional(v.string()), // n° PV de sortie (obligatoire)
+      exitReceiptNumber: v.optional(v.string()), // n° reçu de sortie (obligatoire)
     })
       .index("reference", ["reference"])
       .index("status", ["status"])
@@ -93,6 +95,9 @@ const schema = defineSchema(
       locationId: v.optional(v.id("locations")),
       note: v.optional(v.string()),
       exitReason: v.optional(exitReasonValidator),
+      exitDate: v.optional(v.number()), // date de sortie saisie (obligatoire)
+      pvNumber: v.optional(v.string()), // n° PV (obligatoire pour les sorties)
+      receiptNumber: v.optional(v.string()), // n° reçu (obligatoire pour les sorties)
       doneBy: v.optional(v.string()),
     }).index("itemId", ["itemId"]),
   },

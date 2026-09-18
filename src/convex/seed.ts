@@ -62,6 +62,8 @@ export const seedDemoData = internalMutation({
           | "enlevement"
           | "transfert"
           | "autre";
+        exitPvNumber?: string;
+        exitReceiptNumber?: string;
       },
     ) => {
       const reference = `BS-2026-${String(n).padStart(4, "0")}`;
@@ -84,7 +86,10 @@ export const seedDemoData = internalMutation({
           itemId,
           type: "sortie",
           at: now - data.exitedAt * day,
+          exitDate: now - data.exitedAt * day,
           exitReason: data.exitReason ?? "autre",
+          pvNumber: data.exitPvNumber,
+          receiptNumber: data.exitReceiptNumber,
           note: "Sortie enregistrée à la création du registre",
         });
       }
@@ -152,6 +157,8 @@ export const seedDemoData = internalMutation({
       enteredAt: 40,
       exitedAt: 3,
       exitReason: "restitution",
+      exitPvNumber: "PV-2026-0089",
+      exitReceiptNumber: "REC-2026-0154",
     });
     await mkItem(6, {
       label: "VTT B'Twin Rockrider",
@@ -162,6 +169,8 @@ export const seedDemoData = internalMutation({
       enteredAt: 30,
       exitedAt: 12,
       exitReason: "enlevement",
+      exitPvNumber: "PV-2026-0102",
+      exitReceiptNumber: "REC-2026-0163",
     });
   },
 });

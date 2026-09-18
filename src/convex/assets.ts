@@ -157,33 +157,167 @@ export const registerEntry = mutation({
   },
 });
 
-/** Enregistre une SORTIE (restitution, enlèvement, transfert...). */
+/** Enregistre une SORTIE (restitution, enlèvement, transfert...).
+ *  La date de sortie, le n° de PV et le n° de reçu sont OBLIGATOIRES. */
 export const registerExit = mutation({
   args: {
     itemId: v.id("items"),
     reason: exitReasonValidator,
+    exitDate: v.string(), // format ISO (yyyy-mm-dd) — obligatoire
+    pvNumber: v.string(), // obligatoire
+    receiptNumber: v.string(), // obligatoire
     note: v.optional(v.string()),
   },
-  handler: async (ctx, { itemId, reason, note }) => {
+  handler: async (ctx, { itemId, reason, exitDate, pvNumber, receiptNumber, note }) => {
     const now = Date.now();
     const item = await ctx.db.get(itemId);
     if (!item) throw new Error("Bien introuvable");
     if (item.status === "sorti") {
       throw new Error("Ce bien est déjà sorti du parc");
     }
+    if (!exitDate?.trim() || !pvNumber?.trim() || !receiptNumber?.trim()) {
+      throw new Error(
+        "Date, numéro de PV et numéro de reçu sont obligatoires pour une sortie",
+      );
+    }
+    const exitTs = new Date(`${exitDate}T12:00:00`).getTime();
+    if (Number.isNaN(exitTs)) throw new Error("Date de sortie invalide");
+    if (exitTs > now + 24 * 60 * 60 * 1000) {
+      throw new Error("La date de sortie ne peut pas être dans le futur");
+    }
+
     await ctx.db.patch(itemId, {
       status: "sorti",
-      exitedAt: now,
+      exitedAt: exitTs,
       exitReason: reason,
+      exitPvNumber: pvNumber.trim(),
+      exitReceiptNumber: receiptNumber.trim(),
       locationId: undefined,
     });
     await ctx.db.insert("movements", {
       itemId,
       type: "sortie",
       at: now,
+      exitDate: exitTs,
       exitReason: reason,
+      pvNumber: pvNumber.trim(),
+      receiptNumber: receiptNumber.trim(),
       note,
     });
+  },
+});
+
+/** Rapport : liste des mouvements (entree/sortie) avec filtres globaux ou par catégorie. */
+export const getMovementsReport = query({
+  args: {
+    category: v.optional(
+      v.union(
+        v.literal("automobile"),
+        v.literal("moto"),
+        v.literal("velo"),
+        v.literal("electromenager"),
+        v.literal("outil"),
+        v.literal("autre"),
+      ),
+    ),
+    type: v.optional(v.union(v.literal("entree"), v.literal("sortie"))),
+  },
+  handler: async (ctx, { category, type }) => {
+    const items = await ctx.db.query("items").collect();
+    const byId = new Map(items.map((i) => [i._id, i]));
+    const filteredItems = category
+      ? items.filter((i) => i.category === category)
+      : items;
+    const allowed = new Set(filteredItems.map((i) => i._id));
+
+    let movements = await ctx.db.query("movements").collect();
+    movements = movements.filter((m) => allowed.has(m.itemId));
+    if (type) movements = movements.filter((m) => m.type === type);
+    movements.sort((a, b) => b.at - a.at);
+
+    const locationIds = [
+      ...new Set(filteredItems.map((i) => i.locationId).filter(Boolean)),
+    ] as Array<string>;
+    const locations = await Promise.all(
+      locationIds.map((id) => ctx.db.get(id as Id<"locations">)),
+    );
+    const locMap = new Map(
+      locations.map((l) => [l?._id, l ? `${l.code} — ${l.label}` : null]),
+    );
+
+    return movements.map((m) => {
+      const item = byId.get(m.itemId);
+      return {
+        _id: m._id,
+        type: m.type,
+        at: m.at,
+        exitDate: m.exitDate,
+        exitReason: m.exitReason,
+        pvNumber: m.pvNumber,
+        receiptNumber: m.receiptNumber,
+        note: m.note,
+        itemReference: item?.reference ?? "—",
+        itemLabel: item?.label ?? "—",
+        itemCategory: item?.category,
+        itemPlate: item?.plateNumber,
+        ownerName: item?.ownerName,
+        locationLabel:
+          item?.locationId && locMap.has(item.locationId)
+            ? locMap.get(item.locationId)
+            : null,
+      };
+    });
+  },
+});
+
+/** Inventaire : biens actuellement en stock, éventuellement par catégorie, avec emplacement. */
+export const getInventory = query({
+  args: {
+    category: v.optional(
+      v.union(
+        v.literal("automobile"),
+        v.literal("moto"),
+        v.literal("velo"),
+        v.literal("electromenager"),
+        v.literal("outil"),
+        v.literal("autre"),
+      ),
+    ),
+  },
+  handler: async (ctx, { category }) => {
+    const items = await ctx.db
+      .query("items")
+      .withIndex("status", (i) => i.eq("status", "en_stock"))
+      .collect();
+    const filtered = category
+      ? items.filter((i) => i.category === category)
+      : items;
+    filtered.sort((a, b) => a.reference.localeCompare(b.reference));
+
+    const locationIds = [
+      ...new Set(filtered.map((i) => i.locationId).filter(Boolean)),
+    ] as Array<string>;
+    const locations = await Promise.all(
+      locationIds.map((id) => ctx.db.get(id as Id<"locations">)),
+    );
+    const locMap = new Map(
+      locations.map((l) => [l?._id, l ? `${l.code} — ${l.label}` : null]),
+    );
+
+    return filtered.map((i) => ({
+      _id: i._id,
+      reference: i.reference,
+      label: i.label,
+      category: i.category,
+      plateNumber: i.plateNumber,
+      brand: i.brand,
+      model: i.model,
+      color: i.color,
+      ownerName: i.ownerName,
+      ownerPhone: i.ownerPhone,
+      enteredAt: i.enteredAt,
+      locationLabel: i.locationId ? locMap.get(i.locationId) ?? null : null,
+    }));
   },
 });
 

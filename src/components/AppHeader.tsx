@@ -1,13 +1,17 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { useAuth } from "@/hooks/use-auth";
+import { useI18n } from "@/i18n/I18nContext";
 import { Warehouse } from "lucide-react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 
 /** En-tête partagé des écrans authentifiés du registre. */
 export function AppHeader() {
   const { user, signOut } = useAuth();
+  const { t } = useI18n();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleSignOut = async () => {
     await signOut();
@@ -25,25 +29,47 @@ export function AppHeader() {
           <div className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-card">
             <Warehouse className="size-5" />
           </div>
-          <div className="text-left leading-tight">
-            <p className="text-sm font-semibold tracking-tight">Parc Municipal</p>
-            <p className="text-xs text-muted-foreground">Registre des biens saisis</p>
+          <div className="text-start leading-tight">
+            <p className="text-sm font-semibold tracking-tight">
+              {t("appName")}
+            </p>
+            <p className="text-xs text-muted-foreground">{t("tagline")}</p>
           </div>
         </button>
-        <div className="flex items-center gap-3">
-          <div className="hidden text-right sm:block">
+        <nav className="hidden items-center gap-1 text-sm md:flex">
+          <Button
+            variant={location.pathname === "/dashboard" ? "secondary" : "ghost"}
+            size="sm"
+            onClick={() => navigate("/dashboard")}
+          >
+            {t("searchTitle")}
+          </Button>
+          <Button
+            variant={location.pathname === "/reports" ? "secondary" : "ghost"}
+            size="sm"
+            onClick={() => navigate("/reports")}
+          >
+            {t("navReports")}
+          </Button>
+        </nav>
+        <div className="flex items-center gap-2">
+          <LanguageSwitcher />
+          <div className="hidden text-end sm:block">
             <p className="text-sm font-medium leading-tight">
-              {user?.name ?? "Administrateur"}
+              {user?.name ?? t("admin")}
             </p>
-            <p className="text-xs text-muted-foreground leading-tight">
+            <p className="text-xs leading-tight text-muted-foreground">
               {user?.email ?? "Session locale"}
             </p>
           </div>
-          <Badge variant="secondary" className="hidden rounded-full md:inline-flex">
-            Admin
+          <Badge
+            variant="secondary"
+            className="hidden rounded-full md:inline-flex"
+          >
+            {t("admin")}
           </Badge>
           <Button variant="outline" size="sm" onClick={handleSignOut}>
-            Déconnexion
+            {t("logout")}
           </Button>
         </div>
       </div>
