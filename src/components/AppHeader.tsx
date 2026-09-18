@@ -12,6 +12,14 @@ export function AppHeader() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
+  const isAdmin = user?.role === "admin";
+
+  const navItems: Array<{ path: string; label: string }> = [
+    { path: "/dashboard", label: t("searchTitle") },
+    { path: "/reports", label: t("navReports") },
+    { path: "/auction", label: t("navAuction") },
+    { path: "/inventory", label: t("navInventory") },
+  ];
 
   const handleSignOut = async () => {
     await signOut();
@@ -30,27 +38,30 @@ export function AppHeader() {
             <Warehouse className="size-5" />
           </div>
           <div className="text-start leading-tight">
-            <p className="text-sm font-semibold tracking-tight">
-              {t("appName")}
-            </p>
+            <p className="text-sm font-semibold tracking-tight">{t("appName")}</p>
             <p className="text-xs text-muted-foreground">{t("tagline")}</p>
           </div>
         </button>
-        <nav className="hidden items-center gap-1 text-sm md:flex">
-          <Button
-            variant={location.pathname === "/dashboard" ? "secondary" : "ghost"}
-            size="sm"
-            onClick={() => navigate("/dashboard")}
-          >
-            {t("searchTitle")}
-          </Button>
-          <Button
-            variant={location.pathname === "/reports" ? "secondary" : "ghost"}
-            size="sm"
-            onClick={() => navigate("/reports")}
-          >
-            {t("navReports")}
-          </Button>
+        <nav className="hidden items-center gap-1 text-sm lg:flex">
+          {navItems.map((n) => (
+            <Button
+              key={n.path}
+              variant={location.pathname === n.path ? "secondary" : "ghost"}
+              size="sm"
+              onClick={() => navigate(n.path)}
+            >
+              {n.label}
+            </Button>
+          ))}
+          {isAdmin && (
+            <Button
+              variant={location.pathname === "/audit" ? "secondary" : "ghost"}
+              size="sm"
+              onClick={() => navigate("/audit")}
+            >
+              {t("navAudit")}
+            </Button>
+          )}
         </nav>
         <div className="flex items-center gap-2">
           <LanguageSwitcher />
@@ -63,10 +74,10 @@ export function AppHeader() {
             </p>
           </div>
           <Badge
-            variant="secondary"
+            variant={isAdmin ? "default" : "secondary"}
             className="hidden rounded-full md:inline-flex"
           >
-            {t("admin")}
+            {isAdmin ? t("roleAdmin") : t("roleAgent")}
           </Badge>
           <Button variant="outline" size="sm" onClick={handleSignOut}>
             {t("logout")}

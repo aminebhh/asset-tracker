@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { exitReasonValidator } from "./schema";
+import { requireAdmin, logAudit } from "./rbac";
 import type { Id } from "./_generated/dataModel";
 
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
@@ -106,6 +107,48 @@ export const getStats = query({
       (i) => i.category === "automobile" || i.category === "moto",
     ).length;
     return { total: items.length, enStock, sortis, automobiles };
+  },
+});
+
+/** Supprime définitivement un bien et son historique (ADMIN uniquement). */
+export const deleteItem = mutation({
+  args: { itemId: v.id("items") },
+  handler: async (ctx, { itemId }) => {
+    const user = await requireAdmin(ctx); // 403 si agent
+
+    const item = await ctx.db.get(itemId);
+    if (!item) throw new Error("Bien introuvable");
+
+    // Nettoyage des données liées
+    const movements = await ctx.db
+      .query("movements")
+      .withIndex("itemId", (m) => m.eq("itemId", itemId))
+      .collect();
+    for (const m of movements) await ctx.db.delete(m._id);
+
+    const lots = await ctx.db
+      .query("auctionLots")
+      .withIndex("itemId", (l) => l.eq("itemId", itemId))
+      .collect();
+    for (const l of lots) await ctx.db.delete(l._id);
+
+    const counts = await ctx.db
+      .query("inventoryCounts")
+      .withIndex("itemId", (c) => c.eq("itemId", itemId))
+      .collect();
+    for (const c of counts) await ctx.db.delete(c._id);
+
+    await ctx.db.delete(itemId);
+
+    await logAudit(ctx, {
+      user,
+      actionType: "suppression",
+      entityType: "items",
+      entityId: itemId,
+      details: `Suppression du bien ${item.reference} (${item.label})`,
+      oldData: item,
+    });
+    return { ok: true };
   },
 });
 

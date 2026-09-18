@@ -5,12 +5,14 @@ import { Infer, v } from "convex/values";
 // default user roles. can add / remove based on the project as needed
 export const ROLES = {
   ADMIN: "admin",
+  AGENT: "agent",
   USER: "user",
   MEMBER: "member",
 } as const;
 
 export const roleValidator = v.union(
   v.literal(ROLES.ADMIN),
+  v.literal(ROLES.AGENT),
   v.literal(ROLES.USER),
   v.literal(ROLES.MEMBER),
 );
@@ -29,6 +31,8 @@ export type Category = Infer<typeof categoryValidator>;
 export const statusValidator = v.union(
   v.literal("en_stock"),
   v.literal("sorti"),
+  v.literal("eligible_vente"),
+  v.literal("vendu"),
 );
 export type AssetStatus = Infer<typeof statusValidator>;
 
@@ -82,10 +86,104 @@ const schema = defineSchema(
       exitReason: v.optional(exitReasonValidator),
       exitPvNumber: v.optional(v.string()), // n° PV de sortie (obligatoire)
       exitReceiptNumber: v.optional(v.string()), // n° reçu de sortie (obligatoire)
+      legalDays: v.optional(v.number()), // délai légal de garde dépassé (info)
+      saleEligibleAt: v.optional(v.number()), // date de validation d'éligibilité à la vente
     })
       .index("reference", ["reference"])
       .index("status", ["status"])
       .index("enteredAt", ["enteredAt"]),
+
+    // ===== Vente aux enchères (البتة) =====
+
+    // Adjudicataires (المبتّت له)
+    bidders: defineTable({
+      fullName: v.string(), // nom et prénom
+      cin: v.string(), // CIN / Passeport
+      phone: v.optional(v.string()),
+      address: v.optional(v.string()),
+      createdAt: v.number(),
+    }).index("cin", ["cin"]),
+
+    // Sessions d'enchères
+    auctionSessions: defineTable({
+      reference: v.string(), // ex: ENCH-2026-001
+      referencePv: v.string(), // référence du PV / arrêté municipal
+      saleDate: v.number(), // date + heure de la vente
+      location: v.string(), // lieu de la vente
+      status: v.union(
+        v.literal("planifiee"),
+        v.literal("en_cours"),
+        v.literal("cloturee"),
+      ),
+      notes: v.optional(v.string()),
+      createdBy: v.optional(v.string()),
+      createdAt: v.number(),
+    })
+      .index("status", ["status"])
+      .index("saleDate", ["saleDate"]),
+
+    // Lots de vente (association bien ↔ session)
+    auctionLots: defineTable({
+      sessionId: v.id("auctionSessions"),
+      itemId: v.id("items"),
+      lotNumber: v.number(), // n° du lot dans la session
+      startingPrice: v.number(), // mise à prix (prix de départ)
+      salePrice: v.optional(v.number()), // prix d'adjudication
+      status: v.union(
+        v.literal("en_vente"),
+        v.literal("adjuge"),
+        v.literal("invendu"),
+        v.literal("retire"),
+      ),
+      bidderId: v.optional(v.id("bidders")),
+      paymentJustified: v.optional(v.boolean()), // paiement justifié (débloque bon de sortie)
+      releasedAt: v.optional(v.number()), // date de sortie de fourrière
+      resultRecordedAt: v.optional(v.number()),
+    })
+      .index("sessionId", ["sessionId"])
+      .index("itemId", ["itemId"]),
+
+    // ===== Inventaire physique (الإحصاء) =====
+
+    // Campagnes d'inventaire
+    inventoryCampaigns: defineTable({
+      reference: v.string(), // ex: INV-2026-001
+      startedAt: v.number(),
+      closedAt: v.optional(v.number()),
+      status: v.union(
+        v.literal("ouverte"),
+        v.literal("cloturee"),
+      ),
+      openedBy: v.optional(v.string()),
+      closedBy: v.optional(v.string()),
+    }).index("status", ["status"]),
+
+    // Lignes de comptage : état système vs comptage physique
+    inventoryCounts: defineTable({
+      campaignId: v.id("inventoryCampaigns"),
+      itemId: v.id("items"),
+      expected: v.boolean(), // attendu physiquement (système : en stock/éligible)
+      found: v.optional(v.boolean()), // trouvé physiquement ?
+      countedBy: v.optional(v.string()),
+      countedAt: v.optional(v.number()),
+      adjusted: v.optional(v.boolean()), // écart ajusté par un admin
+    })
+      .index("campaignId", ["campaignId"])
+      .index("itemId", ["itemId"]),
+
+    // ===== Journal d'audit (inaltérable) =====
+    auditLogs: defineTable({
+      userId: v.optional(v.id("users")),
+      userName: v.optional(v.string()),
+      actionType: v.string(), // ex: suppression, validation_vente, ajustement_inventaire
+      entityType: v.string(), // ex: items, auctionLots, inventoryCampaigns
+      entityId: v.optional(v.string()),
+      details: v.optional(v.string()),
+      oldData: v.optional(v.string()), // JSON sérialisé
+      newData: v.optional(v.string()), // JSON sérialisé
+      ipAddress: v.optional(v.string()),
+      timestamp: v.number(),
+    }).index("timestamp", ["timestamp"]),
 
     // Historique des entrées / sorties
     movements: defineTable({

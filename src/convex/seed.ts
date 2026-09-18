@@ -172,5 +172,56 @@ export const seedDemoData = internalMutation({
       exitPvNumber: "PV-2026-0102",
       exitReceiptNumber: "REC-2026-0163",
     });
+
+    // Biens anciens pour démontrer l'éligibilité à la vente (البتة)
+    await mkItem(7, {
+      label: "Toyota Corolla",
+      category: "automobile",
+      plateNumber: "MN-456-OP",
+      brand: "Toyota",
+      model: "Corolla",
+      color: "Blanc",
+      ownerName: "Alaoui Karim",
+      ownerPhone: "06 55 44 33 22",
+      notes: "Saisi pour stationnement gênant, non réclamé.",
+      status: "en_stock",
+      locationId: zoneA,
+      enteredAt: 120,
+    });
+    await mkItem(8, {
+      label: "Honda CB 500",
+      category: "moto",
+      plateNumber: "QR-789-ST",
+      brand: "Honda",
+      model: "CB 500",
+      color: "Rouge",
+      ownerName: "Benali Omar",
+      ownerPhone: "06 11 22 33 44",
+      notes: "Non réclamé après 3 relances.",
+      status: "en_stock",
+      locationId: zoneB,
+      enteredAt: 105,
+    });
+    await mkItem(9, {
+      label: "Scooter Piaggio Zip",
+      category: "moto",
+      plateNumber: "UV-123-WX",
+      brand: "Piaggio",
+      model: "Zip 50",
+      color: "Noir",
+      ownerName: "Chraibi Nadia",
+      status: "en_stock",
+      locationId: zoneA3,
+      enteredAt: 95,
+    });
+    await mkItem(10, {
+      label: "Groupe électrogène 3kW",
+      category: "outil",
+      brand: "Kipor",
+      ownerName: "Société BTP Atlas",
+      status: "en_stock",
+      locationId: zoneB12,
+      enteredAt: 100,
+    });
   },
 });

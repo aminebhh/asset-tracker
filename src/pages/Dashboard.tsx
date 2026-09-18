@@ -36,9 +36,11 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
 import {
   ArrowLeft,
+  BadgeCheck,
   Car,
   CircleDot,
   ClipboardList,
+  Gavel,
   Hash,
   LogIn,
   LogOut,
@@ -47,6 +49,7 @@ import {
   Phone,
   ScanSearch,
   Search,
+  Trash2,
   User,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -70,7 +73,7 @@ type ItemDoc = {
   notes?: string;
   ownerName: string;
   ownerPhone?: string;
-  status: "en_stock" | "sorti";
+  status: "en_stock" | "sorti" | "eligible_vente" | "vendu";
   locationId?: Id<"locations">;
   enteredAt: number;
   exitedAt?: number;
@@ -118,6 +121,22 @@ function todayIso(): string {
 }
 
 function StatusBadge({ status, label }: { status: ItemDoc["status"]; label: string }) {
+  if (status === "eligible_vente") {
+    return (
+      <Badge className="gap-1.5 rounded-full bg-amber-500/15 text-amber-700 hover:bg-amber-500/15 dark:text-amber-400">
+        <Gavel className="size-3" />
+        {label}
+      </Badge>
+    );
+  }
+  if (status === "vendu") {
+    return (
+      <Badge className="gap-1.5 rounded-full bg-emerald-600/10 text-emerald-700 hover:bg-emerald-600/10 dark:text-emerald-400">
+        <BadgeCheck className="size-3" />
+        {label}
+      </Badge>
+    );
+  }
   return status === "en_stock" ? (
     <Badge className="gap-1.5 rounded-full bg-primary/10 text-primary hover:bg-primary/10">
       <CircleDot className="size-3" />
@@ -162,11 +181,17 @@ export default function Dashboard() {
   const registerEntry = useMutation(api.assets.registerEntry);
   const registerExit = useMutation(api.assets.registerExit);
   const reenterItem = useMutation(api.assets.reenterItem);
+  const deleteItem = useMutation(api.assets.deleteItem);
   const bootstrap = useMutation(api.bootstrap.bootstrap);
+  const claimAdmin = useMutation(api.users.claimAdmin);
+
+  const isAdmin = user?.role === "admin";
 
   // Seed de démonstration au premier chargement (idempotent côté serveur)
+  // + promotion du premier utilisateur connecté en administrateur.
   useEffect(() => {
     bootstrap().catch(() => undefined);
+    claimAdmin().catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -272,6 +297,15 @@ export default function Dashboard() {
     results === undefined
       ? t("searching")
       : `${results.length} ${results.length > 1 ? t("foundMany") : t("foundOne")}`;
+
+  const statusLabel = (s: ItemDoc["status"]) =>
+    s === "en_stock"
+      ? t("inStock")
+      : s === "eligible_vente"
+        ? t("auctionEligible")
+        : s === "vendu"
+          ? t("auctionSold")
+          : t("out");
 
   return (
     <div className="min-h-screen bg-background">
@@ -428,7 +462,7 @@ export default function Dashboard() {
                       <TableCell className="pe-6 text-end">
                         <StatusBadge
                           status={item.status}
-                          label={item.status === "en_stock" ? t("inStock") : t("out")}
+                          label={statusLabel(item.status)}
                         />
                       </TableCell>
                     </TableRow>
@@ -468,9 +502,7 @@ export default function Dashboard() {
               <div className="ms-auto">
                 <StatusBadge
                   status={detail.item.status}
-                  label={
-                    detail.item.status === "en_stock" ? t("inStock") : t("out")
-                  }
+                  label={statusLabel(detail.item.status)}
                 />
               </div>
             </div>
@@ -611,7 +643,7 @@ export default function Dashboard() {
                   <LogOut className="size-4" />
                   {t("confirmExit")}
                 </Button>
-              ) : (
+              ) : detail.item.status === "sorti" ? (
                 <Button
                   className="w-full gap-2"
                   onClick={() =>
@@ -620,6 +652,28 @@ export default function Dashboard() {
                 >
                   <LogIn className="size-4" />
                   {t("reenterBtn")}
+                </Button>
+              ) : null}
+              {/* Suppression : ADMIN uniquement — masquée pour les agents */}
+              {isAdmin && (
+                <Button
+                  className="mt-2 w-full gap-2"
+                  variant="ghost"
+                  onClick={async () => {
+                    if (!window.confirm(t("deleteConfirm"))) return;
+                    try {
+                      await deleteItem({ itemId: detail.item._id });
+                      toast.success(t("deleted"));
+                      setSelectedId(null);
+                    } catch (err) {
+                      toast.error(
+                        err instanceof Error ? err.message : t("deleteFailed"),
+                      );
+                    }
+                  }}
+                >
+                  <Trash2 className="size-4" />
+                  {t("deleteItem")}
                 </Button>
               )}
             </div>
