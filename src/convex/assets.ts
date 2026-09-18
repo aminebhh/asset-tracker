@@ -152,6 +152,60 @@ export const deleteItem = mutation({
   },
 });
 
+/**
+ * MODIFICATION DES DATES D'ENTRÉE/SORTIE — ADMIN uniquement.
+ * Journalisée dans audit_logs (old_data/new_data). La date de sortie ne peut
+ * précéder la date d'entrée ; l'entrée ne peut être future.
+ */
+export const updateItemDates = mutation({
+  args: {
+    itemId: v.id("items"),
+    enteredAt: v.number(), // timestamp ms
+    exitedAt: v.optional(v.number()),
+  },
+  handler: async (ctx, { itemId, enteredAt, exitedAt }) => {
+    const user = await requireAdmin(ctx); // 403 si agent
+
+    const item = await ctx.db.get(itemId);
+    if (!item) throw new Error("Bien introuvable");
+    const now = Date.now();
+    if (enteredAt > now) throw new Error("La date d'entrée ne peut pas être future");
+    if (exitedAt !== undefined) {
+      if (exitedAt > now) throw new Error("La date de sortie ne peut pas être future");
+      if (exitedAt < enteredAt) {
+        throw new Error("La date de sortie doit suivre la date d'entrée");
+      }
+    }
+
+    const patch: { enteredAt: number; exitedAt?: number } = { enteredAt };
+    if (exitedAt !== undefined) patch.exitedAt = exitedAt;
+    await ctx.db.patch(itemId, patch);
+
+    // Réaligne le mouvement d'entrée avec la date corrigée
+    const movements = await ctx.db
+      .query("movements")
+      .withIndex("itemId", (m) => m.eq("itemId", itemId))
+      .collect();
+    const entryMove = movements.find((m) => m.type === "entree");
+    if (entryMove) await ctx.db.patch(entryMove._id, { at: enteredAt });
+    const exitMove = movements.find((m) => m.type === "sortie");
+    if (exitMove && exitedAt !== undefined) {
+      await ctx.db.patch(exitMove._id, { at: exitedAt, exitDate: exitedAt });
+    }
+
+    await logAudit(ctx, {
+      user,
+      actionType: "modification_dates",
+      entityType: "items",
+      entityId: itemId,
+      details: `Dates modifiées pour ${item.reference} : entrée ${new Date(enteredAt).toISOString()}${exitedAt !== undefined ? `, sortie ${new Date(exitedAt).toISOString()}` : ""}`,
+      oldData: { enteredAt: item.enteredAt, exitedAt: item.exitedAt },
+      newData: { enteredAt, exitedAt },
+    });
+    return { ok: true };
+  },
+});
+
 function makeReference(now: number): string {
   const year = new Date(now).getFullYear();
   return `BS-${year}-`;

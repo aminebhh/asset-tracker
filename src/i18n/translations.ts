@@ -329,6 +329,29 @@ const fr = {
   forbiddenTitle: "Accès réservé à l'administrateur",
   forbiddenText:
     "Le journal d'audit est consultable uniquement par le superviseur du parc municipal.",
+  editDates: "Modifier les dates",
+  editDatesTitle: "Modifier les dates d'entrée / sortie",
+  editDatesHint:
+    "Réservé à l'administrateur. La modification est journalisée dans l'audit. La sortie doit suivre l'entrée ; aucune date future.",
+  datesUpdated: "Dates mises à jour",
+  save: "Enregistrer",
+  assetCardTitle: "Carte du bien — Registre du parc municipal",
+  printHeaderInventory: "État d'inventaire du parc",
+  xlsInventoryName: "Inventaire",
+  invState: "État",
+  invCountedBy: "Compté par",
+  invCountedAt: "Compté le",
+  notCounted: "Non compté",
+  adjusted: "Ajusté (écart)",
+  countingTitle: "Comptage physique",
+  countingDesc:
+    "Marquez chaque bien présent ou absent — modifiable jusqu'à la clôture de la campagne.",
+  countingActions: "Actions de comptage",
+  campaignViewTitle: "État de la campagne",
+  campaignClosedReadOnly:
+    "Campagne clôturée : consultation seule. L'état peut encore être imprimé ou exporté.",
+  campaignHistoryDesc:
+    "Cliquez sur une campagne pour consulter, imprimer ou exporter son état.",
 } as const;
 
 export type TranslationKey = keyof typeof fr;
@@ -653,6 +676,29 @@ const ar: Record<TranslationKey, string> = {
   deleteFailed: "رُفض الحذف",
   forbiddenTitle: "الدخول محجوز للمدير",
   forbiddenText: "سجل التدقيق متاح فقط لمشرف ساحة البلدية.",
+  editDates: "تعديل التواريخ",
+  editDatesTitle: "تعديل تواريخ الدخول / الخروج",
+  editDatesHint:
+    "محجوز للمدير. يُسجَّل التعديل في سجل التدقيق. يجب أن يلي الخروج الدخول؛ لا تواريخ مستقبلية.",
+  datesUpdated: "تم تحديث التواريخ",
+  save: "حفظ",
+  assetCardTitle: "بطاقة الممتلكات — سجل ساحة البلدية",
+  printHeaderInventory: "حالة جرد الساحة",
+  xlsInventoryName: "الجرد",
+  invState: "الحالة",
+  invCountedBy: "عُدّت بواسطة",
+  invCountedAt: "تاريخ العد",
+  notCounted: "غير معدودة",
+  adjusted: "معدَّلة (فرق)",
+  countingTitle: "الجرد الفعلي",
+  countingDesc:
+    "علّم كل ممتلكات حاضرة أو غائبة — يمكن التغيير حتى إغلاق الحملة.",
+  countingActions: "عمليات العد",
+  campaignViewTitle: "حالة الحملة",
+  campaignClosedReadOnly:
+    "الحملة مغلقة: للمطالعة فقط. يمكن أيضًا طباعة الحالة أو تصديرها.",
+  campaignHistoryDesc:
+    "انقر على حملة لمطالعتها أو طباعتها أو تصدير حالتها.",
 };
 
 export const translations: Record<Lang, Record<TranslationKey, string>> = {

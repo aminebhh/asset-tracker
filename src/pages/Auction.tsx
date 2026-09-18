@@ -328,6 +328,7 @@ export default function Auction() {
                   <CardTitle className="text-base">{t("tabCandidates")}</CardTitle>
                   <CardDescription>{t("candidatesDesc")}</CardDescription>
                 </div>
+                <div className="flex gap-2">
                 <Button
                   variant="outline"
                   size="sm"
@@ -362,6 +363,17 @@ export default function Auction() {
                   <FileText className="size-4" />
                   {t("exportForExpert")}
                 </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5"
+                  disabled={!eligible?.length}
+                  onClick={() => printElement()}
+                >
+                  <Printer className="size-4" />
+                  {t("print")}
+                </Button>
+                </div>
               </CardHeader>
               <CardContent className="px-0 pb-2">
                 {candidates === undefined || eligible === undefined ? (
@@ -416,10 +428,16 @@ export default function Auction() {
                       )}
                     </div>
 
-                    <Separator className="my-4" />
+                    <Separator className="my-4 no-print" />
 
                     {/* Validés éligibles */}
-                    <div className="px-6">
+                    <div className="print-area px-6">
+                      <div className="hidden print:block">
+                        <p className="text-sm font-bold">{t("tabCandidates")}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {t("appName")} · {t("generatedOn")} {fmtDateTime(Date.now(), lang)}
+                        </p>
+                      </div>
                       <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                         {t("auctionEligible")} ({eligible.length})
                       </p>

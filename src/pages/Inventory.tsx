@@ -17,20 +17,37 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { AppHeader } from "@/components/AppHeader";
+import { usePrintStyles } from "@/hooks/use-print";
 import { useAuth } from "@/hooks/use-auth";
 import { useI18n } from "@/i18n/I18nContext";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { exportToXls } from "@/lib/export-xls";
 import { useMutation, useQuery } from "convex/react";
 import {
   CheckCircle2,
   ClipboardCheck,
+  Download,
   Lock,
   Plus,
+  Printer,
   XCircle,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+
+type CountLine = {
+  _id: Id<"inventoryCounts">;
+  itemId: Id<"items">;
+  found?: boolean;
+  countedBy?: string;
+  countedAt?: number;
+  adjusted?: boolean;
+  reference: string;
+  label: string;
+  plateNumber?: string;
+  itemStatus?: string;
+};
 
 function fmtDateTime(ts: number, lang: string) {
   return new Date(ts).toLocaleString(lang === "ar" ? "ar-MA" : "fr-FR", {
@@ -42,27 +59,40 @@ function fmtDateTime(ts: number, lang: string) {
   });
 }
 
+const STATUS_KEYS: Record<string, "inStock" | "out" | "auctionEligible" | "auctionSold"> = {
+  en_stock: "inStock",
+  sorti: "out",
+  eligible_vente: "auctionEligible",
+  vendu: "auctionSold",
+};
+
 export default function Inventory() {
   const { t, lang } = useI18n();
   const { user } = useAuth();
+  const { printElement } = usePrintStyles();
   const isAdmin = user?.role === "admin";
 
   const [filter, setFilter] = useState("");
+  const [selectedCampaign, setSelectedCampaign] = useState<Id<"inventoryCampaigns"> | null>(null);
 
   const active = useQuery(api.inventory.getActiveCampaign, {});
   const campaigns = useQuery(api.inventory.listCampaigns, {});
+  const campaignId = selectedCampaign ?? active?._id ?? null;
   const counts = useQuery(
     api.inventory.getCampaignCounts,
-    active ? { campaignId: active._id } : "skip",
+    campaignId ? { campaignId } : "skip",
   );
   const stats = useQuery(
     api.inventory.getCampaignStats,
-    active ? { campaignId: active._id } : "skip",
+    campaignId ? { campaignId } : "skip",
   );
 
   const openCampaign = useMutation(api.inventory.openCampaign);
   const recordCount = useMutation(api.inventory.recordCount);
   const closeCampaign = useMutation(api.inventory.closeCampaign);
+
+  const shownCampaign = campaigns?.find((c) => c._id === campaignId);
+  const isOpen = shownCampaign?.status === "ouverte";
 
   const handleOpen = async () => {
     try {
@@ -74,9 +104,9 @@ export default function Inventory() {
   };
 
   const handleCount = async (itemId: Id<"items">, found: boolean) => {
-    if (!active) return;
+    if (!campaignId) return;
     try {
-      await recordCount({ campaignId: active._id, itemId, found });
+      await recordCount({ campaignId, itemId, found });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
     }
@@ -86,6 +116,7 @@ export default function Inventory() {
     try {
       const res = await closeCampaign({});
       toast.success(`${t("campaignClosedDone")} (${res.missing} ${t("missing")})`);
+      setSelectedCampaign(null);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
     }
@@ -100,6 +131,39 @@ export default function Inventory() {
       (c.plateNumber ?? "").toLowerCase().includes(n)
     );
   });
+
+  /** Export XLS de l'état d'inventaire (disponible avant ET après clôture). */
+  const handleExport = () => {
+    if (!filtered.length) return;
+    exportToXls({
+      filename: `etat-inventaire-${shownCampaign?.reference ?? "parc"}`,
+      sheetName: t("xlsInventoryName"),
+      title: `${t("printHeaderInventory")} — ${shownCampaign?.reference ?? ""}`,
+      lang,
+      headers: [
+        { key: "reference", label: "thReference" },
+        { key: "label", label: "thDesignation" },
+        { key: "plate", label: "thPlate" },
+        { key: "state", label: "invState" },
+        { key: "countedBy", label: "invCountedBy" },
+        { key: "countedAt", label: "invCountedAt" },
+        { key: "note", label: "thNote" },
+      ],
+      rows: filtered.map((c) => ({
+        reference: c.reference,
+        label: c.label,
+        plate: c.plateNumber ?? "",
+        state: c.found === undefined ? t("notCounted") : c.found ? t("present") : t("missing"),
+        countedBy: c.countedBy ?? "",
+        countedAt: c.countedAt ? fmtDateTime(c.countedAt, lang) : "",
+        note: c.adjusted ? t("adjusted") : "",
+      })),
+    });
+  };
+
+  const printHeader = `${t("printHeaderInventory")} — ${shownCampaign?.reference ?? ""}${
+    shownCampaign?.closedAt ? ` · ${t("campaignClosed")}` : ""
+  }`;
 
   return (
     <div className="min-h-screen bg-background">
@@ -127,8 +191,8 @@ export default function Inventory() {
           )}
         </div>
 
-        {!active ? (
-          // Aucune campagne ouverte
+        {!active && !campaignId ? (
+          // Aucune campagne ouverte ni sélectionnée
           <div className="mt-10">
             <Card className="shadow-card">
               <CardContent className="flex flex-col items-center gap-3 py-16 text-center">
@@ -146,6 +210,7 @@ export default function Inventory() {
               <Card className="mt-6 shadow-card">
                 <CardHeader className="pb-3">
                   <CardTitle className="text-base">{t("campaignRef")}</CardTitle>
+                  <CardDescription>{t("campaignHistoryDesc")}</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <Table>
@@ -156,14 +221,16 @@ export default function Inventory() {
                         <TableHead className="hidden md:table-cell">
                           {t("campaignOpenedBy")}
                         </TableHead>
-                        <TableHead className="hidden md:table-cell">
-                          {t("auditWhen")}
-                        </TableHead>
+                        <TableHead className="pe-6 text-end">{t("auditWhen")}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {campaigns.map((c) => (
-                        <TableRow key={c._id}>
+                        <TableRow
+                          key={c._id}
+                          className="cursor-pointer"
+                          onClick={() => setSelectedCampaign(c._id)}
+                        >
                           <TableCell className="font-mono text-xs">{c.reference}</TableCell>
                           <TableCell>
                             <Badge
@@ -178,7 +245,7 @@ export default function Inventory() {
                           <TableCell className="hidden text-sm md:table-cell">
                             {c.openedBy ?? "—"}
                           </TableCell>
-                          <TableCell className="hidden text-sm md:table-cell">
+                          <TableCell className="pe-6 text-end text-sm">
                             {fmtDateTime(c.startedAt, lang)}
                           </TableCell>
                         </TableRow>
@@ -190,8 +257,59 @@ export default function Inventory() {
             )}
           </div>
         ) : (
-          // Campagne ouverte
           <>
+            {/* Bandeau campagne + outils d'état */}
+            <Card className="mt-6 shadow-card">
+              <CardContent className="flex flex-col gap-3 p-5 md:flex-row md:items-center md:justify-between">
+                <div className="flex items-center gap-3">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-8 shrink-0"
+                    onClick={() => {
+                      setSelectedCampaign(null);
+                      setFilter("");
+                    }}
+                  >
+                    ←
+                  </Button>
+                  <div>
+                    <p className="font-mono text-sm">{shownCampaign?.reference ?? "…"}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {t("campaignOpenedBy")}: {shownCampaign?.openedBy ?? "—"} ·{" "}
+                      {shownCampaign
+                        ? fmtDateTime(shownCampaign.startedAt, lang)
+                        : ""}
+                      {shownCampaign?.closedAt
+                        ? ` · ${t("campaignClosed")} ${fmtDateTime(shownCampaign.closedAt, lang)}`
+                        : ""}
+                    </p>
+                  </div>
+                </div>
+                <div className="no-print flex flex-wrap items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5"
+                    onClick={handleExport}
+                    disabled={!filtered.length}
+                  >
+                    <Download className="size-4" />
+                    {t("exportXls")}
+                  </Button>
+                  <Button
+                    size="sm"
+                    className="gap-1.5"
+                    onClick={() => printElement()}
+                    disabled={!filtered.length}
+                  >
+                    <Printer className="size-4" />
+                    {t("print")}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
             {/* Statistiques */}
             <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-5">
               {[
@@ -212,8 +330,8 @@ export default function Inventory() {
               ))}
             </div>
 
-            {/* Clôture (admin) */}
-            {isAdmin && (
+            {/* Clôture (admin, campagne ouverte uniquement) */}
+            {isAdmin && isOpen && (
               <Card className="mt-6 border-destructive/30 shadow-card">
                 <CardContent className="flex flex-col items-start justify-between gap-3 p-5 md:flex-row md:items-center">
                   <div>
@@ -231,99 +349,200 @@ export default function Inventory() {
                     <Lock className="size-4" />
                     {t("closeCampaign")}
                   </Button>
-                </CardContent>
+                  </CardContent>
               </Card>
             )}
 
-            {/* Comptage */}
+            {/* Comptage / consultation */}
             <Card className="mt-6 shadow-card">
               <CardHeader className="pb-3">
                 <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                   <div>
                     <CardTitle className="text-base">
-                      {active.reference} — {t("campaignOpen")}
+                      {isOpen ? t("countingTitle") : t("campaignViewTitle")}
                     </CardTitle>
                     <CardDescription>
-                      {t("campaignOpenedBy")}: {active.openedBy ?? "—"} ·{" "}
-                      {fmtDateTime(active.startedAt, lang)}
+                      {isOpen
+                        ? t("countingDesc")
+                        : t("campaignClosedReadOnly")}
                     </CardDescription>
                   </div>
                   <Input
                     value={filter}
                     onChange={(e) => setFilter(e.target.value)}
                     placeholder={t("searchPlaceholder")}
-                    className="h-9 w-full md:w-72"
+                    className="no-print h-9 w-full md:w-72"
                   />
                 </div>
               </CardHeader>
               <CardContent className="px-0 pb-2">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="hover:bg-transparent">
-                      <TableHead className="ps-6">{t("thReference")}</TableHead>
-                      <TableHead>{t("thDesignation")}</TableHead>
-                      <TableHead className="hidden md:table-cell">{t("thPlate")}</TableHead>
-                      <TableHead className="pe-6 text-end">{t("outcome")}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filtered.map((c) => (
-                      <TableRow key={c._id}>
-                        <TableCell className="ps-6 font-mono text-xs text-muted-foreground">
-                          {c.reference}
-                        </TableCell>
-                        <TableCell className="font-medium">{c.label}</TableCell>
-                        <TableCell className="hidden font-mono text-xs md:table-cell">
-                          {c.plateNumber ?? "—"}
-                        </TableCell>
-                        <TableCell className="pe-6 text-end">
-                          {c.found === undefined ? (
-                            <div className="flex justify-end gap-1.5">
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="h-7 gap-1 text-xs"
-                                onClick={() => handleCount(c.itemId, true)}
-                              >
-                                <CheckCircle2 className="size-3 text-emerald-600" />
-                                {t("markPresent")}
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="h-7 gap-1 text-xs"
-                                onClick={() => handleCount(c.itemId, false)}
-                              >
-                                <XCircle className="size-3 text-destructive" />
-                                {t("markMissing")}
-                              </Button>
-                            </div>
-                          ) : c.found ? (
-                            <Badge className="rounded-full bg-emerald-600/10 text-emerald-700 hover:bg-emerald-600/10 dark:text-emerald-400">
-                              <CheckCircle2 className="size-3" /> {t("present")}
-                            </Badge>
-                          ) : (
-                            <Badge
-                              variant="destructive"
-                              className="rounded-full bg-destructive/10 text-destructive hover:bg-destructive/10"
-                            >
-                              <XCircle className="size-3" /> {t("missing")}
-                            </Badge>
-                          )}
-                        </TableCell>
+                <div className="print-area">
+                  <div className="hidden px-6 pb-3 print:block">
+                    <p className="text-sm font-bold">{printHeader}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {t("generatedOn")}{" "}
+                      {fmtDateTime(Date.now(), lang)}
+                      {filter.trim() ? ` · ${filter.trim()}` : ""}
+                    </p>
+                  </div>
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="hover:bg-transparent">
+                        <TableHead className="ps-6">{t("thReference")}</TableHead>
+                        <TableHead>{t("thDesignation")}</TableHead>
+                        <TableHead className="hidden md:table-cell">{t("thPlate")}</TableHead>
+                        <TableHead className="hidden md:table-cell">{t("thStatus")}</TableHead>
+                        <TableHead className="hidden lg:table-cell">{t("invCountedBy")}</TableHead>
+                        <TableHead className="pe-6 text-end">{t("invState")}</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                    </TableHeader>
+                    <TableBody>
+                      {filtered.map((c) => (
+                        <TableRow key={c._id}>
+                          <TableCell className="ps-6 font-mono text-xs text-muted-foreground">
+                            {c.reference}
+                          </TableCell>
+                          <TableCell className="font-medium">{c.label}</TableCell>
+                          <TableCell className="hidden font-mono text-xs md:table-cell">
+                            {c.plateNumber ?? "—"}
+                          </TableCell>
+                          <TableCell className="hidden text-sm md:table-cell">
+                            {c.itemStatus ? t(STATUS_KEYS[c.itemStatus] ?? "inStock") : "—"}
+                          </TableCell>
+                          <TableCell className="hidden text-sm text-muted-foreground lg:table-cell">
+                            {c.countedBy ?? "—"}
+                          </TableCell>
+                          <TableCell className="pe-6 text-end">
+                            {c.found === undefined ? (
+                              isOpen ? (
+                                <span className="text-xs text-muted-foreground">
+                                  {t("notCounted")}
+                                </span>
+                              ) : (
+                                <Badge variant="outline" className="rounded-full">
+                                  {t("notCounted")}
+                                </Badge>
+                              )
+                            ) : c.found ? (
+                              <Badge className="rounded-full bg-emerald-600/10 text-emerald-700 hover:bg-emerald-600/10 dark:text-emerald-400">
+                                <CheckCircle2 className="size-3" /> {t("present")}
+                              </Badge>
+                            ) : (
+                              <Badge
+                                variant="destructive"
+                                className="rounded-full bg-destructive/10 text-destructive hover:bg-destructive/10"
+                              >
+                                <XCircle className="size-3" /> {t("missing")}
+                              </Badge>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+
+                {/* Contrôles présent/absent — colonne actions hors impression */}
+                {isOpen && (
+                  <div className="no-print mt-2 border-t border-border/60 px-6 py-4">
+                    <p className="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      {t("countingActions")}
+                    </p>
+                    <div className="grid gap-2 md:grid-cols-2">
+                      {filtered.map((c) => (
+                        <div
+                          key={c._id}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-muted/30 px-3 py-2"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-medium">{c.label}</p>
+                            <p className="font-mono text-[10px] text-muted-foreground">
+                              {c.reference}
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 gap-1">
+                            <Button
+                              size="sm"
+                              variant={c.found === true ? "default" : "outline"}
+                              className="h-7 gap-1 px-2 text-xs"
+                              onClick={() => handleCount(c.itemId, true)}
+                            >
+                              <CheckCircle2 className="size-3" />
+                              {t("present")}
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant={c.found === false ? "destructive" : "outline"}
+                              className="h-7 gap-1 px-2 text-xs"
+                              onClick={() => handleCount(c.itemId, false)}
+                            >
+                              <XCircle className="size-3" />
+                              {t("missing")}
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
 
-            {stats && stats.remaining === 0 && (
+            {isOpen && stats && stats.remaining === 0 && (
               <p className="mt-4 text-center text-sm font-medium text-emerald-600 dark:text-emerald-400">
                 {t("inventoryDone")}
               </p>
             )}
           </>
+        )}
+
+        {/* Historique des campagnes (accès depuis une campagne ouverte aussi) */}
+        {campaigns && campaigns.length > 1 && (
+          <Card className="no-print mt-6 shadow-card">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">{t("campaignRef")}</CardTitle>
+              <CardDescription>{t("campaignHistoryDesc")}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead>{t("campaignRef")}</TableHead>
+                    <TableHead>{t("thStatus")}</TableHead>
+                    <TableHead className="hidden md:table-cell">
+                      {t("campaignOpenedBy")}
+                    </TableHead>
+                    <TableHead className="pe-6 text-end">{t("auditWhen")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {campaigns.map((c) => (
+                    <TableRow
+                      key={c._id}
+                      className={`cursor-pointer ${c._id === campaignId ? "bg-primary/5" : ""}`}
+                      onClick={() => setSelectedCampaign(c._id)}
+                    >
+                      <TableCell className="font-mono text-xs">{c.reference}</TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={c.status === "ouverte" ? "default" : "secondary"}
+                          className="rounded-full"
+                        >
+                          {c.status === "ouverte" ? t("campaignOpen") : t("campaignClosed")}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="hidden text-sm md:table-cell">
+                        {c.openedBy ?? "—"}
+                      </TableCell>
+                      <TableCell className="pe-6 text-end text-sm">
+                        {fmtDateTime(c.startedAt, lang)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
         )}
       </main>
     </div>

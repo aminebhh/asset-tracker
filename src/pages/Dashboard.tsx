@@ -29,6 +29,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { AppHeader } from "@/components/AppHeader";
 import { useAuth } from "@/hooks/use-auth";
+import { usePrintStyles } from "@/hooks/use-print";
 import { useI18n } from "@/i18n/I18nContext";
 import type { TranslationKey } from "@/i18n/translations";
 import { api } from "@/convex/_generated/api";
@@ -37,6 +38,7 @@ import { useMutation, useQuery } from "convex/react";
 import {
   ArrowLeft,
   BadgeCheck,
+  CalendarCog,
   Car,
   CircleDot,
   ClipboardList,
@@ -46,7 +48,9 @@ import {
   LogOut,
   MapPin,
   PackageOpen,
+  Pencil,
   Phone,
+  Printer,
   ScanSearch,
   Search,
   Trash2,
@@ -154,11 +158,13 @@ type DialogMode =
   | { kind: "none" }
   | { kind: "entry" }
   | { kind: "exit"; item: ItemDoc }
-  | { kind: "reenter"; item: ItemDoc };
+  | { kind: "reenter"; item: ItemDoc }
+  | { kind: "editDates"; item: ItemDoc };
 
 export default function Dashboard() {
   const { user } = useAuth();
   const { t, lang } = useI18n();
+  const { printElement } = usePrintStyles();
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<"all" | "en_stock" | "sorti">("all");
   const [category, setCategory] = useState<string>("all");
@@ -182,6 +188,7 @@ export default function Dashboard() {
   const registerExit = useMutation(api.assets.registerExit);
   const reenterItem = useMutation(api.assets.reenterItem);
   const deleteItem = useMutation(api.assets.deleteItem);
+  const updateItemDates = useMutation(api.assets.updateItemDates);
   const bootstrap = useMutation(api.bootstrap.bootstrap);
   const claimAdmin = useMutation(api.users.claimAdmin);
 
@@ -238,6 +245,29 @@ export default function Dashboard() {
       toast.error(
         err instanceof Error ? err.message : t("errorGeneric"),
       );
+    }
+  };
+
+  const handleUpdateDates = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const item = (dialog as { kind: "editDates"; item: ItemDoc }).item;
+    const fd = new FormData(e.currentTarget);
+    const entered = fd.get("enteredAt");
+    const exited = fd.get("exitedAt");
+    if (!entered) return;
+    try {
+      await updateItemDates({
+        itemId: item._id,
+        enteredAt: new Date(String(entered)).getTime(),
+        exitedAt:
+          item.exitedAt !== undefined && exited
+            ? new Date(String(exited)).getTime()
+            : undefined,
+      });
+      toast.success(t("datesUpdated"));
+      setDialog({ kind: "none" });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t("errorGeneric"));
     }
   };
 
@@ -499,7 +529,15 @@ export default function Dashboard() {
                   {detail.item.reference}
                 </p>
               </div>
-              <div className="ms-auto">
+              <div className="ms-auto flex items-center gap-1.5">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="no-print size-8"
+                  onClick={() => printElement()}
+                >
+                  <Printer className="size-4" />
+                </Button>
                 <StatusBadge
                   status={detail.item.status}
                   label={statusLabel(detail.item.status)}
@@ -507,7 +545,14 @@ export default function Dashboard() {
               </div>
             </div>
 
-            <div className="space-y-6 px-6 py-6">
+            <div className="print-area space-y-6 px-6 py-6">
+              <div className="hidden print:block">
+                <p className="text-sm font-bold">{t("assetCardTitle")}</p>
+                <p className="text-xs text-muted-foreground">
+                  {t("appName")} · {t("generatedOn")} {formatDateTime(Date.now())}
+                </p>
+              </div>
+
               {/* Identity */}
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="rounded-xl border border-border/70 bg-card p-4 shadow-card">
@@ -558,6 +603,16 @@ export default function Dashboard() {
                 <div className="rounded-xl border border-border/70 bg-card p-4 shadow-card">
                   <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                     <ClipboardList className="size-3.5" /> {t("datesCard")}
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        className="no-print ms-auto rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        title={t("editDates")}
+                        onClick={() => setDialog({ kind: "editDates", item: detail.item })}
+                      >
+                        <Pencil className="size-3.5" />
+                      </button>
+                    )}
                   </p>
                   <p className="mt-2 text-xs text-muted-foreground">
                     {t("entryDateLabel")} : {formatDate(detail.item.enteredAt)}
@@ -935,6 +990,72 @@ export default function Dashboard() {
                   {t("cancel")}
                 </Button>
                 <Button type="submit">{t("confirmReenter")}</Button>
+              </div>
+            </form>
+          </Card>
+        </div>
+      )}
+
+      {/* Edit dates dialog — ADMIN uniquement */}
+      {dialog.kind === "editDates" && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/25 p-4 backdrop-blur-[2px]"
+          onClick={() => setDialog({ kind: "none" })}
+        >
+          <Card
+            className="w-full max-w-md shadow-card-lg"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <CalendarCog className="size-5 text-primary" />
+                {t("editDatesTitle")}
+              </CardTitle>
+              <CardDescription>
+                {dialog.item.label} · {dialog.item.reference}
+              </CardDescription>
+            </CardHeader>
+            <form onSubmit={handleUpdateDates}>
+              <CardContent className="grid gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="edit-enteredAt">{t("entryDateLabel")} *</Label>
+                  <Input
+                    id="edit-enteredAt"
+                    name="enteredAt"
+                    type="date"
+                    required
+                    max={new Date().toISOString().slice(0, 10)}
+                    defaultValue={new Date(dialog.item.enteredAt)
+                      .toISOString()
+                      .slice(0, 10)}
+                  />
+                </div>
+                {dialog.item.exitedAt !== undefined && (
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-exitedAt">{t("exitDateLabel")}</Label>
+                    <Input
+                      id="edit-exitedAt"
+                      name="exitedAt"
+                      type="date"
+                      max={new Date().toISOString().slice(0, 10)}
+                      min={new Date(dialog.item.enteredAt).toISOString().slice(0, 10)}
+                      defaultValue={new Date(dialog.item.exitedAt)
+                        .toISOString()
+                      .slice(0, 10)}
+                    />
+                  </div>
+                )}
+                <p className="text-xs text-muted-foreground">{t("editDatesHint")}</p>
+              </CardContent>
+              <div className="flex justify-end gap-2 px-6 pb-6">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setDialog({ kind: "none" })}
+                >
+                  {t("cancel")}
+                </Button>
+                <Button type="submit">{t("save")}</Button>
               </div>
             </form>
           </Card>
