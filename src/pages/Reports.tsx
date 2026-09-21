@@ -49,7 +49,7 @@ type Category =
   | "autre";
 
 function formatDate(ts: number, lang: string) {
-  return new Date(ts).toLocaleDateString(lang === "ar" ? "ar-MA" : "fr-FR", {
+  return new Date(ts).toLocaleDateString(lang === "ar" ? "ar-TN" : "fr-FR", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -57,7 +57,7 @@ function formatDate(ts: number, lang: string) {
 }
 
 function formatDateTime(ts: number, lang: string) {
-  return new Date(ts).toLocaleString(lang === "ar" ? "ar-MA" : "fr-FR", {
+  return new Date(ts).toLocaleString(lang === "ar" ? "ar-TN" : "fr-FR", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",

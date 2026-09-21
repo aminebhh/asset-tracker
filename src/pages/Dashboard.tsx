@@ -203,14 +203,14 @@ export default function Dashboard() {
   }, []);
 
   const formatDate = (ts: number) =>
-    new Date(ts).toLocaleDateString(lang === "ar" ? "ar-MA" : "fr-FR", {
+    new Date(ts).toLocaleDateString(lang === "ar" ? "ar-TN" : "fr-FR", {
       day: "2-digit",
       month: "long",
       year: "numeric",
     });
 
   const formatDateTime = (ts: number) =>
-    new Date(ts).toLocaleString(lang === "ar" ? "ar-MA" : "fr-FR", {
+    new Date(ts).toLocaleString(lang === "ar" ? "ar-TN" : "fr-FR", {
       day: "2-digit",
       month: "2-digit",
       year: "numeric",

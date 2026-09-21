@@ -63,7 +63,7 @@ type Category =
 type LotStatus = "en_vente" | "adjuge" | "invendu" | "retire";
 
 function fmtDate(ts: number, lang: string) {
-  return new Date(ts).toLocaleDateString(lang === "ar" ? "ar-MA" : "fr-FR", {
+  return new Date(ts).toLocaleDateString(lang === "ar" ? "ar-TN" : "fr-FR", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -71,7 +71,7 @@ function fmtDate(ts: number, lang: string) {
 }
 
 function fmtDateTime(ts: number, lang: string) {
-  return new Date(ts).toLocaleString(lang === "ar" ? "ar-MA" : "fr-FR", {
+  return new Date(ts).toLocaleString(lang === "ar" ? "ar-TN" : "fr-FR", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -81,7 +81,7 @@ function fmtDateTime(ts: number, lang: string) {
 }
 
 function fmtMoney(n: number) {
-  return `${n.toLocaleString("fr-FR")} DH`;
+  return `${n.toLocaleString("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 })} DT`;
 }
 
 export default function Auction() {
@@ -853,7 +853,7 @@ export default function Auction() {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="bidderPhone">{t("bidderPhone")}</Label>
-                    <Input id="bidderPhone" name="bidderPhone" placeholder="06 …" />
+                    <Input id="bidderPhone" name="bidderPhone" placeholder="20 …" />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="bidderAddress">{t("bidderAddress")}</Label>

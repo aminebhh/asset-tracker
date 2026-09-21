@@ -160,13 +160,13 @@ export default function Landing() {
             <div className="px-5 py-5">
               <div className="flex items-center gap-2 rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm text-muted-foreground shadow-sm">
                 <ScanSearch className="size-4" />
-                BS-2026-0007 · AB-123-CD · Renault Clio · Diallo Mamadou…
+                BS-2026-0007 · 105 TU 2015 · Toyota Corolla · Hammami Nabil…
               </div>
               <div className="mt-4 grid gap-3 text-start sm:grid-cols-3">
                 {[
                   {
                     ref: "BS-2026-0007",
-                    name: "Renault Clio — AB-123-CD",
+                    name: "Toyota Corolla — 105 TU 2015",
                     status: t("inStock"),
                     tone: "primary" as const,
                     loc: "Zone A · Travée 3",
@@ -277,7 +277,7 @@ export default function Landing() {
                     <Car className="size-5" />
                   </div>
                   <div>
-                    <p className="text-sm font-semibold">Renault Clio · AB-123-CD</p>
+                    <p className="text-sm font-semibold">Toyota Corolla · 105 TU 2015</p>
                     <p className="text-xs text-muted-foreground">BS-2026-0007</p>
                   </div>
                   <Badge className="ms-auto rounded-full">{t("inStock")}</Badge>

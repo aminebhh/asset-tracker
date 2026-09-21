@@ -22,7 +22,7 @@ import { api } from "@/convex/_generated/api";
 import { useQuery } from "convex/react";
 
 function fmtDateTime(ts: number, lang: string) {
-  return new Date(ts).toLocaleString(lang === "ar" ? "ar-MA" : "fr-FR", {
+  return new Date(ts).toLocaleString(lang === "ar" ? "ar-TN" : "fr-FR", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
