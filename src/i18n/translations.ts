@@ -329,6 +329,9 @@ const fr = {
   forbiddenTitle: "Accès réservé à l'administrateur",
   forbiddenText:
     "Le journal d'audit est consultable uniquement par le superviseur du parc municipal.",
+  accessDeniedTitle: "Accès non autorisé",
+  accessDeniedText:
+    "Votre compte ne dispose pas de la permission pour cette fonctionnalité. Contactez l'administrateur du parc municipal.",
   editDates: "Modifier les dates",
   editDatesTitle: "Modifier les dates d'entrée / sortie",
   editDatesHint:
@@ -727,6 +730,9 @@ const ar: Record<TranslationKey, string> = {
   deleteFailed: "رُفض الحذف",
   forbiddenTitle: "الدخول محفوظ للمدير",
   forbiddenText: "سجل التدقيق متاح فقط لمشرف ساحة البلدية.",
+  accessDeniedTitle: "وصول غير مصرّح به",
+  accessDeniedText:
+    "حسابك لا يملك صلاحية الوصول لهذه الوظيفة. تواصل مع مدير ساحة البلدية.",
   editDates: "تعديل التواريخ",
   editDatesTitle: "تعديل تواريخ الدخول / الخروج",
   editDatesHint:

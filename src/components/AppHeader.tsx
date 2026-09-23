@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { useAuth } from "@/hooks/use-auth";
 import { useI18n } from "@/i18n/I18nContext";
+import { usePermissions, type FeatureKey } from "@/hooks/use-permissions";
 import { Warehouse } from "lucide-react";
 import { useLocation, useNavigate } from "react-router";
 
@@ -13,13 +14,15 @@ export function AppHeader() {
   const navigate = useNavigate();
   const location = useLocation();
   const isAdmin = user?.role === "admin";
+  const { can } = usePermissions();
 
-  const navItems: Array<{ path: string; label: string }> = [
-    { path: "/dashboard", label: t("searchTitle") },
-    { path: "/reports", label: t("navReports") },
-    { path: "/auction", label: t("navAuction") },
-    { path: "/inventory", label: t("navInventory") },
+  const allNavItems: Array<{ path: string; label: string; feature: FeatureKey }> = [
+    { path: "/dashboard", label: t("searchTitle"), feature: "canSearch" },
+    { path: "/reports", label: t("navReports"), feature: "canReports" },
+    { path: "/auction", label: t("navAuction"), feature: "canAuction" },
+    { path: "/inventory", label: t("navInventory"), feature: "canInventory" },
   ];
+  const navItems = allNavItems.filter((n) => can[n.feature]);
 
   const handleSignOut = async () => {
     await signOut();
@@ -79,7 +82,7 @@ export function AppHeader() {
               {user?.name ?? t("admin")}
             </p>
             <p className="text-xs leading-tight text-muted-foreground">
-              {user?.email ?? "Session locale"}
+              {user?.email ?? (user?.username ? `@${user.username}` : null) ?? t("tagline")}
             </p>
           </div>
           <Badge

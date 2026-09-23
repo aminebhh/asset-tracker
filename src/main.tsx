@@ -1,6 +1,7 @@
 import '@vly-ai/integrations';
 import { Toaster } from "@/components/ui/sonner";
 import { RequireAuth } from "@/components/RequireAuth";
+import { RequirePermission } from "@/components/RequirePermission";
 import { I18nProvider } from "@/i18n/I18nContext";
 import { VlyToolbar } from "../vly-toolbar-readonly.tsx";
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
@@ -134,33 +135,33 @@ createRoot(document.getElementById("root")!).render(
                 <Route
                   path="/dashboard"
                   element={
-                    <RequireAuth>
+                    <RequirePermission feature="canSearch">
                       <Dashboard />
-                    </RequireAuth>
+                    </RequirePermission>
                   }
                 />
                 <Route
                   path="/reports"
                   element={
-                    <RequireAuth>
+                    <RequirePermission feature="canReports">
                       <Reports />
-                    </RequireAuth>
+                    </RequirePermission>
                   }
                 />
                 <Route
                   path="/auction"
                   element={
-                    <RequireAuth>
+                    <RequirePermission feature="canAuction">
                       <Auction />
-                    </RequireAuth>
+                    </RequirePermission>
                   }
                 />
                 <Route
                   path="/inventory"
                   element={
-                    <RequireAuth>
+                    <RequirePermission feature="canInventory">
                       <Inventory />
-                    </RequireAuth>
+                    </RequirePermission>
                   }
                 />
                 <Route
