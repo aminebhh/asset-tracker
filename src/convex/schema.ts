@@ -58,7 +58,20 @@ const schema = defineSchema(
       isAnonymous: v.optional(v.boolean()), // is the user anonymous. do not remove
 
       role: v.optional(roleValidator), // role of the user. do not remove
-    }).index("email", ["email"]), // index for the email. do not remove or modify
+
+      // ===== Module Utilisateurs (gestion admin) =====
+      username: v.optional(v.string()), // identifiant de connexion (admin/agents)
+      passwordHash: v.optional(v.string()), // hash Scrypt du mot de passe
+      /** Matrice d'accès (agent) : true = autorisé. Admin a toujours tout. */
+      canSearch: v.optional(v.boolean()),
+      canReports: v.optional(v.boolean()),
+      canAuction: v.optional(v.boolean()),
+      canInventory: v.optional(v.boolean()),
+      /** Compte désactivé : connexion refusée. */
+      disabled: v.optional(v.boolean()),
+      createdAt: v.optional(v.number()),
+      createdBy: v.optional(v.string()), // username de l'admin créateur
+    }).index("email", ["email"]).index("username", ["username"]), // index for the email. do not remove or modify
 
     // Emplacements physiques du parc municipal
     locations: defineTable({

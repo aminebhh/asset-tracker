@@ -54,13 +54,22 @@ export function AppHeader() {
             </Button>
           ))}
           {isAdmin && (
-            <Button
-              variant={location.pathname === "/audit" ? "secondary" : "ghost"}
-              size="sm"
-              onClick={() => navigate("/audit")}
-            >
-              {t("navAudit")}
-            </Button>
+            <>
+              <Button
+                variant={location.pathname === "/audit" ? "secondary" : "ghost"}
+                size="sm"
+                onClick={() => navigate("/audit")}
+              >
+                {t("navAudit")}
+              </Button>
+              <Button
+                variant={location.pathname === "/users" ? "secondary" : "ghost"}
+                size="sm"
+                onClick={() => navigate("/users")}
+              >
+                {t("navUsers")}
+              </Button>
+            </>
           )}
         </nav>
         <div className="flex items-center gap-2">

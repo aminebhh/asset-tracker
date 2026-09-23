@@ -18,6 +18,7 @@ const Reports = lazy(() => import("./pages/Reports.tsx"));
 const Auction = lazy(() => import("./pages/Auction.tsx"));
 const Inventory = lazy(() => import("./pages/Inventory.tsx"));
 const Audit = lazy(() => import("./pages/Audit.tsx"));
+const Users = lazy(() => import("./pages/Users.tsx"));
 const NotFound = lazy(() => import("./pages/NotFound.tsx"));
 
 // Simple loading fallback for route transitions
@@ -167,6 +168,14 @@ createRoot(document.getElementById("root")!).render(
                   element={
                     <RequireAuth>
                       <Audit />
+                    </RequireAuth>
+                  }
+                />
+                <Route
+                  path="/users"
+                  element={
+                    <RequireAuth>
+                      <Users />
                     </RequireAuth>
                   }
                 />

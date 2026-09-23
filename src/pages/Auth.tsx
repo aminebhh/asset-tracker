@@ -18,7 +18,7 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { useAuth } from "@/hooks/use-auth";
 import { useI18n } from "@/i18n/I18nContext";
 import logo from "@/assets/logo.svg";
-import { ArrowRight, Loader2, Mail, UserX } from "lucide-react";
+import { ArrowRight, KeyRound, Loader2, Mail, UserX } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
@@ -45,7 +45,9 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
     searchParams.get("returnTo"),
     redirectAfterAuth,
   );
-  const [step, setStep] = useState<"signIn" | { email: string }>("signIn");
+  const [step, setStep] = useState<
+    "signIn" | "password" | { email: string }
+  >("signIn");
   const [otp, setOtp] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -107,6 +109,27 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
     }
   };
 
+  const handlePasswordSubmit = async (
+    event: React.FormEvent<HTMLFormElement>,
+  ) => {
+    event.preventDefault();
+    setIsLoading(true);
+    setError(null);
+    try {
+      const formData = new FormData(event.currentTarget);
+      await signIn("password-username", formData);
+      navigate(redirect);
+    } catch (error) {
+      console.error("Password sign-in error:", error);
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Identifiants incorrects",
+      );
+      setIsLoading(false);
+    }
+  };
+
   return (
     <div className="flex min-h-screen flex-col" dir={dir}>
       {/* Langue */}
@@ -118,7 +141,74 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
       <div className="flex flex-1 items-center justify-center">
         <div className="flex h-full flex-col items-center justify-center">
           <Card className="min-w-[350px] border pb-0 shadow-md">
-            {step === "signIn" ? (
+            {step === "password" ? (
+              <>
+                <CardHeader className="text-center">
+                  <div className="flex justify-center">
+                    <img
+                      src={logo}
+                      alt="Logo"
+                      width={64}
+                      height={64}
+                      className="mb-4 mt-4 cursor-pointer rounded-lg"
+                      onClick={() => navigate("/")}
+                    />
+                  </div>
+                  <CardTitle className="text-xl">
+                    {t("authGetStarted")}
+                  </CardTitle>
+                  <CardDescription>{t("loginSubtitle")}</CardDescription>
+                </CardHeader>
+                <form onSubmit={handlePasswordSubmit}>
+                  <CardContent>
+                    <div className="grid gap-3">
+                      <Input
+                        name="username"
+                        placeholder={t("fUsername")}
+                        autoComplete="username"
+                        disabled={isLoading}
+                        required
+                      />
+                      <Input
+                        name="password"
+                        type="password"
+                        placeholder={t("fPassword")}
+                        autoComplete="current-password"
+                        disabled={isLoading}
+                        required
+                      />
+                    </div>
+                    {error && (
+                      <p className="mt-2 text-sm text-red-500">{error}</p>
+                    )}
+                    <Button
+                      type="submit"
+                      className="mt-4 w-full"
+                      disabled={isLoading}
+                    >
+                      {isLoading ? (
+                        <Loader2 className="me-2 size-4 animate-spin" />
+                      ) : (
+                        <KeyRound className="me-2 size-4" />
+                      )}
+                      {t("authGetStarted")}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="mt-2 w-full"
+                      onClick={() => {
+                        setStep("signIn");
+                        setError(null);
+                      }}
+                      disabled={isLoading}
+                    >
+                      {t("authEmailDesc")}
+                    </Button>
+                  </CardContent>
+                </form>
+              </>
+            ) : step === "signIn" ? (
               <>
                 <CardHeader className="text-center">
                   <div className="flex justify-center">
@@ -164,6 +254,20 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
                     {error && (
                       <p className="mt-2 text-sm text-red-500">{error}</p>
                     )}
+
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="mt-4 w-full"
+                      onClick={() => {
+                        setStep("password");
+                        setError(null);
+                      }}
+                      disabled={isLoading}
+                    >
+                      <KeyRound className="me-2 size-4" />
+                      {t("fUsername")} + {t("fPassword")}
+                    </Button>
 
                     <div className="mt-4">
                       <div className="relative">

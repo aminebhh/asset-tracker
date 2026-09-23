@@ -1,18 +1,43 @@
 import { v } from "convex/values";
+import { Scrypt } from "lucia";
 import { internalMutation } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 
 /**
  * Seed de démonstration, exécuté une seule fois.
- * Crée 4 emplacements et 6 biens avec un historique d'entrées/sorties.
+ * Crée 4 emplacements, 10 biens avec historique, et le compte admin initial
+ * (identifiant « admin », mot de passe « admin »).
  */
 export const seedDemoData = internalMutation({
   args: { idempotent: v.optional(v.boolean()) },
   handler: async (ctx) => {
-    if ((await ctx.db.query("locations").collect()).length > 0) return;
-
     const now = Date.now();
     const day = 24 * 60 * 60 * 1000;
+
+    // ===== Compte administrateur initial (admin / admin) =====
+    const adminExists = await ctx.db
+      .query("users")
+      .withIndex("username", (q) => q.eq("username", "admin"))
+      .unique();
+    if (!adminExists) {
+      const passwordHash = await new Scrypt().hash("admin");
+      await ctx.db.insert("users", {
+        username: "admin",
+        name: "Administrateur",
+        role: "admin",
+        passwordHash,
+        disabled: false,
+        createdAt: now,
+        createdBy: "seed",
+        canSearch: true,
+        canReports: true,
+        canAuction: true,
+        canInventory: true,
+      });
+    }
+
+    // ===== Données de démonstration du parc =====
+    if ((await ctx.db.query("locations").collect()).length > 0) return;
 
     const zoneA: Id<"locations"> = await ctx.db.insert("locations", {
       code: "A1",
