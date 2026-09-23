@@ -165,6 +165,8 @@ export default function Reports() {
         { key: "brandmodel", label: "thBrandModel" },
         { key: "owner", label: "thOwner" },
         { key: "phone", label: "thPhone" },
+        { key: "seizAuth", label: "fSeizingAuthority" },
+        { key: "seizPv", label: "fSeizurePv" },
         { key: "location", label: "thLocation" },
         { key: "entryDate", label: "thEntryDate" },
       ],
@@ -176,6 +178,8 @@ export default function Reports() {
         brandmodel: [i.brand, i.model].filter(Boolean).join(" "),
         owner: i.ownerName,
         phone: i.ownerPhone ?? "",
+        seizAuth: i.seizingAuthority ?? "",
+        seizPv: i.seizurePvNumber ?? "",
         location: locLabel(i.locationLabel),
         entryDate: formatDate(i.enteredAt, lang),
       })),
@@ -196,6 +200,8 @@ export default function Reports() {
         { key: "item", label: "thItem" },
         { key: "cat", label: "category" },
         { key: "owner", label: "thOwner" },
+        { key: "seizAuth", label: "fSeizingAuthority" },
+        { key: "seizPv", label: "fSeizurePv" },
         { key: "reason", label: "reasonLabel" },
         { key: "exitDate", label: "thExitDate" },
         { key: "pv", label: "thPv" },
@@ -209,6 +215,8 @@ export default function Reports() {
         item: m.itemLabel,
         cat: catLabel(m.itemCategory),
         owner: m.ownerName ?? "",
+        seizAuth: m.seizingAuthority ?? "",
+        seizPv: m.seizurePvNumber ?? "",
         reason:
           m.type === "sortie" && m.exitReason
             ? t(REASON_KEYS[m.exitReason] ?? "reasonAutre")
@@ -352,6 +360,12 @@ export default function Reports() {
                             <TableHead className="hidden lg:table-cell">
                               {t("thOwner")}
                             </TableHead>
+                            <TableHead className="hidden xl:table-cell">
+                              {t("fSeizingAuthority")}
+                            </TableHead>
+                            <TableHead className="hidden xl:table-cell">
+                              {t("fSeizurePv")}
+                            </TableHead>
                             <TableHead className="hidden lg:table-cell">
                               {t("thLocation")}
                             </TableHead>
@@ -380,8 +394,14 @@ export default function Reports() {
                               <TableCell className="hidden font-mono text-xs md:table-cell">
                                 {i.plateNumber ?? "—"}
                               </TableCell>
-                              <TableCell className="hidden lg:table-cell">
+                              <TableCell className="hidden text-sm lg:table-cell">
                                 {i.ownerName}
+                              </TableCell>
+                              <TableCell className="hidden max-w-40 truncate text-sm xl:table-cell">
+                                {i.seizingAuthority ?? "—"}
+                              </TableCell>
+                              <TableCell className="hidden font-mono text-xs xl:table-cell">
+                                {i.seizurePvNumber ?? "—"}
                               </TableCell>
                               <TableCell className="hidden text-sm lg:table-cell">
                                 {locLabel(i.locationLabel)}

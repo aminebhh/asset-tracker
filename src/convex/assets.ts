@@ -14,6 +14,8 @@ function matches(item: Record<string, unknown>, q: string): boolean {
     item.label,
     item.ownerName,
     item.plateNumber,
+    item.seizingAuthority,
+    item.seizurePvNumber,
     item.brand,
     item.model,
     item.color,
@@ -225,6 +227,8 @@ export const registerEntry = mutation({
     ),
     ownerName: v.string(),
     plateNumber: v.optional(v.string()),
+    seizingAuthority: v.optional(v.string()), // الجهة التي قامت بالحجز
+    seizurePvNumber: v.optional(v.string()), // رقم محضر الحجز
     brand: v.optional(v.string()),
     model: v.optional(v.string()),
     color: v.optional(v.string()),
@@ -380,6 +384,8 @@ export const getMovementsReport = query({
         itemCategory: item?.category,
         itemPlate: item?.plateNumber,
         ownerName: item?.ownerName,
+        seizingAuthority: item?.seizingAuthority,
+        seizurePvNumber: item?.seizurePvNumber,
         locationLabel:
           item?.locationId && locMap.has(item.locationId)
             ? locMap.get(item.locationId)
@@ -434,6 +440,8 @@ export const getInventory = query({
       color: i.color,
       ownerName: i.ownerName,
       ownerPhone: i.ownerPhone,
+      seizingAuthority: i.seizingAuthority,
+      seizurePvNumber: i.seizurePvNumber,
       enteredAt: i.enteredAt,
       locationLabel: i.locationId ? locMap.get(i.locationId) ?? null : null,
     }));

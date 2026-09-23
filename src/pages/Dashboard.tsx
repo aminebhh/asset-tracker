@@ -51,6 +51,7 @@ import {
   Pencil,
   Phone,
   Printer,
+  Scale,
   ScanSearch,
   Search,
   Trash2,
@@ -236,6 +237,8 @@ export default function Dashboard() {
         model: String(fd.get("model") ?? "").trim() || undefined,
         color: String(fd.get("color") ?? "").trim() || undefined,
         ownerPhone: String(fd.get("ownerPhone") ?? "").trim() || undefined,
+        seizingAuthority: String(fd.get("seizingAuthority") ?? "").trim() || undefined,
+        seizurePvNumber: String(fd.get("seizurePvNumber") ?? "").trim() || undefined,
         notes: String(fd.get("notes") ?? "").trim() || undefined,
         entryDate: String(fd.get("entryDate") ?? "").trim() || undefined,
         locationId:
@@ -575,6 +578,19 @@ export default function Dashboard() {
                 </div>
                 <div className="rounded-xl border border-border/70 bg-card p-4 shadow-card">
                   <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                    <Scale className="size-3.5" /> {t("seizureCard")}
+                  </p>
+                  <p className="mt-2 text-sm font-medium">
+                    {detail.item.seizingAuthority ?? t("notSpecified")}
+                  </p>
+                  {detail.item.seizurePvNumber && (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {t("fSeizurePv")} : {detail.item.seizurePvNumber}
+                    </p>
+                  )}
+                </div>
+                <div className="rounded-xl border border-border/70 bg-card p-4 shadow-card">
+                  <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                     <MapPin className="size-3.5" /> {t("locationCard")}
                   </p>
                   {detail.item.status === "en_stock" ? (
@@ -808,6 +824,22 @@ export default function Dashboard() {
                 <div className="space-y-2">
                   <Label htmlFor="ownerPhone">{t("fPhone")}</Label>
                   <Input id="ownerPhone" name="ownerPhone" placeholder={t("fPhonePh")} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="seizingAuthority">{t("fSeizingAuthority")}</Label>
+                  <Input
+                    id="seizingAuthority"
+                    name="seizingAuthority"
+                    placeholder={t("fSeizingAuthorityPh")}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="seizurePvNumber">{t("fSeizurePv")}</Label>
+                  <Input
+                    id="seizurePvNumber"
+                    name="seizurePvNumber"
+                    placeholder={t("fSeizurePvPh")}
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="brand">{t("fBrand")}</Label>

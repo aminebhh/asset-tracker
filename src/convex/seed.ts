@@ -78,6 +78,8 @@ export const seedDemoData = internalMutation({
         ownerName: string;
         ownerPhone?: string;
         notes?: string;
+        seizingAuthority?: string;
+        seizurePvNumber?: string;
         status: "en_stock" | "sorti";
         locationId?: Id<"locations">;
         enteredAt: number;
@@ -129,6 +131,8 @@ export const seedDemoData = internalMutation({
       color: "Gris",
       ownerName: "Ben Salah Mohamed",
       ownerPhone: "20 123 456",
+      seizingAuthority: "البلدية — أمن البلدية",
+      seizurePvNumber: "م.ح 2026/0011",
       notes: "Pneu avant gauche usé, gyrophare manquant.",
       status: "en_stock",
       locationId: zoneA3,
@@ -143,6 +147,8 @@ export const seedDemoData = internalMutation({
       color: "Bleu",
       ownerName: "Trabelsi Ahmed",
       ownerPhone: "22 987 654",
+      seizingAuthority: "البلدية — أمن البلدية",
+      seizurePvNumber: "م.ح 2026/0012",
       notes: "Casque rangé dans le top-case.",
       status: "en_stock",
       locationId: zoneA,
@@ -154,6 +160,8 @@ export const seedDemoData = internalMutation({
       brand: "Stihl",
       model: "RM 443",
       ownerName: "Gharbi Amel",
+      seizingAuthority: "حرس الوطني — نقطة المرور",
+      seizurePvNumber: "م.ح 2026/0033",
       status: "en_stock",
       locationId: zoneB12,
       enteredAt: 9,
@@ -164,6 +172,8 @@ export const seedDemoData = internalMutation({
       brand: "LG",
       ownerName: "Ben Ammar Ali",
       ownerPhone: "54 456 789",
+      seizingAuthority: "حرس الوطني — نقطة المرور",
+      seizurePvNumber: "م.ح 2026/0041",
       notes: "Porte anti-choc, fonctionne encore.",
       status: "en_stock",
       locationId: zoneB,
@@ -177,6 +187,8 @@ export const seedDemoData = internalMutation({
       model: "208",
       color: "Blanc",
       ownerName: "Jebali Fatma",
+      seizingAuthority: "البلدية — أمن البلدية",
+      seizurePvNumber: "م.ح 2026/0015",
       status: "sorti",
       locationId: undefined,
       enteredAt: 40,
@@ -190,6 +202,8 @@ export const seedDemoData = internalMutation({
       category: "velo",
       brand: "B'Twin",
       ownerName: "Bouazizi Karim",
+      seizingAuthority: "البلدية — أمن البلدية",
+      seizurePvNumber: "م.ح 2026/0021",
       status: "sorti",
       enteredAt: 30,
       exitedAt: 12,
@@ -208,6 +222,8 @@ export const seedDemoData = internalMutation({
       color: "Blanc",
       ownerName: "Hammami Nabil",
       ownerPhone: "97 554 433",
+      seizingAuthority: "وحدة الحراسة البلدية",
+      seizurePvNumber: "م.ح 2026/0055",
       notes: "Saisi pour stationnement gênant, non réclamé.",
       status: "en_stock",
       locationId: zoneA,
@@ -222,6 +238,8 @@ export const seedDemoData = internalMutation({
       color: "Rouge",
       ownerName: "Saidi Nadia",
       ownerPhone: "95 112 233",
+      seizingAuthority: "وحدة الحراسة البلدية",
+      seizurePvNumber: "م.ح 2026/0061",
       notes: "Non réclamé après 3 relances.",
       status: "en_stock",
       locationId: zoneB,
@@ -235,6 +253,8 @@ export const seedDemoData = internalMutation({
       model: "Zip 50",
       color: "Noir",
       ownerName: "Ben Ali Mongi",
+      seizingAuthority: "وحدة الحراسة البلدية",
+      seizurePvNumber: "م.ح 2026/0070",
       status: "en_stock",
       locationId: zoneA3,
       enteredAt: 95,
@@ -244,6 +264,8 @@ export const seedDemoData = internalMutation({
       category: "outil",
       brand: "Kipor",
       ownerName: "Société BTP Chaabane",
+      seizingAuthority: "البلدية — أمن البلدية",
+      seizurePvNumber: "م.ح 2026/0081",
       status: "en_stock",
       locationId: zoneB12,
       enteredAt: 100,

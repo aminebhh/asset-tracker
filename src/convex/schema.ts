@@ -92,6 +92,8 @@ const schema = defineSchema(
       notes: v.optional(v.string()),
       ownerName: v.string(), // propriétaire / détenteur
       ownerPhone: v.optional(v.string()),
+      seizingAuthority: v.optional(v.string()), // الجهة التي قامت بالحجز
+      seizurePvNumber: v.optional(v.string()), // رقم محضر الحجز
       status: statusValidator, // en_stock | sorti
       locationId: v.optional(v.id("locations")),
       enteredAt: v.number(), // date d'entrée (dernier séjour)
