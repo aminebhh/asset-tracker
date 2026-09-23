@@ -118,7 +118,12 @@ const REASON_KEYS: Record<
 };
 
 function todayIso(): string {
-  const d = new Date();
+  return isoFromTs(Date.now());
+}
+
+/** yyyy-mm-dd en heure LOCALE (évite le décalage UTC de toISOString). */
+function isoFromTs(ts: number): string {
+  const d = new Date(ts);
   const mm = String(d.getMonth() + 1).padStart(2, "0");
   const dd = String(d.getDate()).padStart(2, "0");
   return `${d.getFullYear()}-${mm}-${dd}`;
@@ -232,6 +237,7 @@ export default function Dashboard() {
         color: String(fd.get("color") ?? "").trim() || undefined,
         ownerPhone: String(fd.get("ownerPhone") ?? "").trim() || undefined,
         notes: String(fd.get("notes") ?? "").trim() || undefined,
+        entryDate: String(fd.get("entryDate") ?? "").trim() || undefined,
         locationId:
           fd.get("locationId") &&
           String(fd.get("locationId")) !== "none"
@@ -309,6 +315,7 @@ export default function Dashboard() {
     try {
       await reenterItem({
         itemId: item._id,
+        entryDate: String(fd.get("entryDate") ?? "").trim() || undefined,
         locationId:
           fd.get("locationId") && String(fd.get("locationId")) !== "none"
             ? (String(fd.get("locationId")) as Id<"locations">)
@@ -755,7 +762,18 @@ export default function Dashboard() {
             </CardHeader>
             <form onSubmit={handleEntry}>
               <CardContent className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2 sm:col-span-2">
+                <div className="space-y-2">
+                  <Label htmlFor="entryDate">{t("entryDateLabel")} *</Label>
+                  <Input
+                    id="entryDate"
+                    name="entryDate"
+                    type="date"
+                    required
+                    defaultValue={todayIso()}
+                    max={todayIso()}
+                  />
+                </div>
+                <div className="space-y-2">
                   <Label htmlFor="label">{t("fLabel")} *</Label>
                   <Input
                     id="label"
@@ -963,7 +981,18 @@ export default function Dashboard() {
               </CardDescription>
             </CardHeader>
             <form onSubmit={handleReenter}>
-              <CardContent>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="reentryDate">{t("entryDateLabel")} *</Label>
+                  <Input
+                    id="reentryDate"
+                    name="entryDate"
+                    type="date"
+                    required
+                    defaultValue={todayIso()}
+                    max={todayIso()}
+                  />
+                </div>
                 <div className="space-y-2">
                   <Label>{t("newLocation")}</Label>
                   <Select name="locationId" defaultValue="none">
@@ -1024,10 +1053,8 @@ export default function Dashboard() {
                     name="enteredAt"
                     type="date"
                     required
-                    max={new Date().toISOString().slice(0, 10)}
-                    defaultValue={new Date(dialog.item.enteredAt)
-                      .toISOString()
-                      .slice(0, 10)}
+                    max={todayIso()}
+                    defaultValue={isoFromTs(dialog.item.enteredAt)}
                   />
                 </div>
                 {dialog.item.exitedAt !== undefined && (
@@ -1037,11 +1064,9 @@ export default function Dashboard() {
                       id="edit-exitedAt"
                       name="exitedAt"
                       type="date"
-                      max={new Date().toISOString().slice(0, 10)}
-                      min={new Date(dialog.item.enteredAt).toISOString().slice(0, 10)}
-                      defaultValue={new Date(dialog.item.exitedAt)
-                        .toISOString()
-                      .slice(0, 10)}
+                      max={todayIso()}
+                      min={isoFromTs(dialog.item.enteredAt)}
+                      defaultValue={isoFromTs(dialog.item.exitedAt)}
                     />
                   </div>
                 )}

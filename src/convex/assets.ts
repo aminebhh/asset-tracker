@@ -231,23 +231,40 @@ export const registerEntry = mutation({
     notes: v.optional(v.string()),
     ownerPhone: v.optional(v.string()),
     locationId: v.optional(v.id("locations")),
+    entryDate: v.optional(v.string()), // ISO yyyy-mm-dd — défaut : aujourd'hui (rétrodatation réservée ADMIN)
   },
   handler: async (ctx, args) => {
     const now = Date.now();
+    const { entryDate, ...fields } = args;
+
+    let entryTs = now;
+    if (entryDate !== undefined) {
+      const requested = new Date(`${entryDate}T12:00:00`).getTime();
+      if (Number.isNaN(requested)) throw new Error("Date d'entrée invalide");
+      if (requested > now + 24 * 60 * 60 * 1000) {
+        throw new Error("La date d'entrée ne peut pas être dans le futur");
+      }
+      // Saisie du jour : tout utilisateur. Date antérieure : réservée à l'ADMIN.
+      if (requested < now - 36 * 60 * 60 * 1000) {
+        await requireAdmin(ctx);
+      }
+      entryTs = requested;
+    }
+
     const count = (await ctx.db.query("items").collect()).length + 1;
     const reference = `${makeReference(now)}${String(count).padStart(4, "0")}`;
 
     const itemId = await ctx.db.insert("items", {
-      ...args,
+      ...fields,
       reference,
       status: "en_stock",
-      enteredAt: now,
+      enteredAt: entryTs,
     });
     await ctx.db.insert("movements", {
       itemId,
       type: "entree",
-      at: now,
-      locationId: args.locationId,
+      at: entryTs,
+      locationId: fields.locationId,
       note: "Entrée du bien au parc municipal",
     });
     return itemId;
@@ -281,6 +298,11 @@ export const registerExit = mutation({
     if (Number.isNaN(exitTs)) throw new Error("Date de sortie invalide");
     if (exitTs > now + 24 * 60 * 60 * 1000) {
       throw new Error("La date de sortie ne peut pas être dans le futur");
+    }
+    // Date de sortie antérieure à aujourd'hui : réservée à l'ADMIN
+    // (les agents saisissent la sortie du jour).
+    if (exitTs < now - 36 * 60 * 60 * 1000) {
+      await requireAdmin(ctx);
     }
 
     await ctx.db.patch(itemId, {
@@ -423,9 +445,24 @@ export const reenterItem = mutation({
   args: {
     itemId: v.id("items"),
     locationId: v.optional(v.id("locations")),
+    entryDate: v.optional(v.string()), // ISO yyyy-mm-dd — défaut : aujourd'hui (rétrodatation réservée ADMIN)
   },
-  handler: async (ctx, { itemId, locationId }) => {
+  handler: async (ctx, { itemId, locationId, entryDate }) => {
     const now = Date.now();
+
+    let entryTs = now;
+    if (entryDate !== undefined) {
+      const requested = new Date(`${entryDate}T12:00:00`).getTime();
+      if (Number.isNaN(requested)) throw new Error("Date d'entrée invalide");
+      if (requested > now + 24 * 60 * 60 * 1000) {
+        throw new Error("La date d'entrée ne peut pas être dans le futur");
+      }
+      if (requested < now - 36 * 60 * 60 * 1000) {
+        await requireAdmin(ctx);
+      }
+      entryTs = requested;
+    }
+
     const item = await ctx.db.get(itemId);
     if (!item) throw new Error("Bien introuvable");
     if (item.status === "en_stock") {
@@ -433,7 +470,7 @@ export const reenterItem = mutation({
     }
     await ctx.db.patch(itemId, {
       status: "en_stock",
-      enteredAt: now,
+      enteredAt: entryTs,
       exitedAt: undefined,
       exitReason: undefined,
       locationId,
@@ -441,7 +478,7 @@ export const reenterItem = mutation({
     await ctx.db.insert("movements", {
       itemId,
       type: "entree",
-      at: now,
+      at: entryTs,
       locationId,
       note: "Ré-entrée du bien au parc",
     });
