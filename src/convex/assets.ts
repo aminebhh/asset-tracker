@@ -330,6 +330,56 @@ export const registerExit = mutation({
   },
 });
 
+/** Annule une opération de sortie (ADMIN) : supprime le mouvement de sortie
+ *  et remet le bien en stock. Opération journalisée dans l'audit. */
+export const cancelExit = mutation({
+  args: { itemId: v.id("items") },
+  handler: async (ctx, { itemId }) => {
+    const admin = await requireAdmin(ctx); // 403 si agent
+
+    const item = await ctx.db.get(itemId);
+    if (!item) throw new Error("Bien introuvable");
+    if (item.status !== "sorti") {
+      throw new Error("Ce bien n'est pas sorti du parc");
+    }
+
+    // Supprime le(s) mouvement(s) de sortie lié(s) à ce séjour
+    const movements = await ctx.db
+      .query("movements")
+      .withIndex("itemId", (m) => m.eq("itemId", itemId))
+      .collect();
+    for (const m of movements) {
+      if (m.type === "sortie") await ctx.db.delete(m._id);
+    }
+
+    // Remet le bien en stock (l'emplacement sera à réaffecter)
+    await ctx.db.patch(itemId, {
+      status: "en_stock",
+      exitedAt: undefined,
+      exitReason: undefined,
+      exitPvNumber: undefined,
+      exitReceiptNumber: undefined,
+    });
+
+    await logAudit(ctx, {
+      user: admin,
+      actionType: "annulation_sortie",
+      entityType: "items",
+      entityId: itemId,
+      details: `Sortie annulée pour ${item.reference} — bien remis en stock par ${admin.username ?? admin.name ?? "admin"}`,
+      oldData: {
+        status: item.status,
+        exitedAt: item.exitedAt,
+        exitReason: item.exitReason,
+        exitPvNumber: item.exitPvNumber,
+        exitReceiptNumber: item.exitReceiptNumber,
+      },
+      newData: { status: "en_stock" },
+    });
+    return { ok: true };
+  },
+});
+
 /** Rapport : liste des mouvements (entree/sortie) avec filtres globaux ou par catégorie. */
 export const getMovementsReport = query({
   args: {

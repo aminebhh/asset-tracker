@@ -84,6 +84,10 @@ const fr = {
   fSeizurePvPh: "ex. : PV 2026/0011",
   seizureCard: "Autorité de saisie",
   notSpecified: "Non précisé",
+  cancelExit: "Annuler la sortie (remettre en stock)",
+  cancelExitConfirm:
+    "Annuler cette opération de sortie ? Le mouvement de sortie sera supprimé et le bien remis en stock.",
+  cancelExitDone: "Sortie annulée — bien remis en stock",
   fPhonePh: "20 123 456",
   fBrand: "Marque",
   fBrandPh: "Renault",
@@ -499,6 +503,10 @@ const ar: Record<TranslationKey, string> = {
   fSeizurePvPh: "مثال: م.ح 2026/0011",
   seizureCard: "جهة الحجز",
   notSpecified: "غير محدد",
+  cancelExit: "إلغاء الخروج (إرجاع إلى المخزن)",
+  cancelExitConfirm:
+    "إلغاء عملية الخروج هذه؟ سيُحذف حركة الخروج ويُعاد الحجز إلى المخزن.",
+  cancelExitDone: "أُلغيت عملية الخروج — الحجز في المخزن",
   fPhonePh: "20 123 456",
   fBrand: "الماركة",
   fBrandPh: "رينو",

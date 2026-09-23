@@ -52,6 +52,7 @@ import {
   Phone,
   Printer,
   Scale,
+  Undo2,
   ScanSearch,
   Search,
   Trash2,
@@ -193,6 +194,7 @@ export default function Dashboard() {
   const registerEntry = useMutation(api.assets.registerEntry);
   const registerExit = useMutation(api.assets.registerExit);
   const reenterItem = useMutation(api.assets.reenterItem);
+  const cancelExit = useMutation(api.assets.cancelExit);
   const deleteItem = useMutation(api.assets.deleteItem);
   const updateItemDates = useMutation(api.assets.updateItemDates);
   const bootstrap = useMutation(api.bootstrap.bootstrap);
@@ -722,15 +724,38 @@ export default function Dashboard() {
                   {t("confirmExit")}
                 </Button>
               ) : detail.item.status === "sorti" ? (
-                <Button
-                  className="w-full gap-2"
-                  onClick={() =>
-                    setDialog({ kind: "reenter", item: detail.item })
-                  }
-                >
-                  <LogIn className="size-4" />
-                  {t("reenterBtn")}
-                </Button>
+                <>
+                  <Button
+                    className="w-full gap-2"
+                    onClick={() =>
+                      setDialog({ kind: "reenter", item: detail.item })
+                    }
+                  >
+                    <LogIn className="size-4" />
+                    {t("reenterBtn")}
+                  </Button>
+                  {/* Annulation de sortie : ADMIN uniquement — masquée pour les agents */}
+                  {isAdmin && (
+                    <Button
+                      className="mt-2 w-full gap-2"
+                      variant="ghost"
+                      onClick={async () => {
+                        if (!window.confirm(t("cancelExitConfirm"))) return;
+                        try {
+                          await cancelExit({ itemId: detail.item._id });
+                          toast.success(t("cancelExitDone"));
+                        } catch (err) {
+                          toast.error(
+                            err instanceof Error ? err.message : t("deleteFailed"),
+                          );
+                        }
+                      }}
+                    >
+                      <Undo2 className="size-4" />
+                      {t("cancelExit")}
+                    </Button>
+                  )}
+                </>
               ) : null}
               {/* Suppression : ADMIN uniquement — masquée pour les agents */}
               {isAdmin && (
