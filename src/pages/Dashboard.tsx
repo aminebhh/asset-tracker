@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { AppHeader } from "@/components/AppHeader";
+import { QrScanner } from "@/components/QrScanner";
 import { ExcelImportButton } from "@/components/ExcelImportButton";
 import { ItemQrCode, QrDownloadButton } from "@/components/ItemQrCode";
 import { useAuth } from "@/hooks/use-auth";
@@ -46,6 +47,7 @@ import {
   ClipboardList,
   Gavel,
   Hash,
+  Keyboard,
   LogIn,
   LogOut,
   MapPin,
@@ -183,6 +185,8 @@ export default function Dashboard() {
   const [dialog, setDialog] = useState<DialogMode>({ kind: "none" });
   const [qrInput, setQrInput] = useState("");
   const [qrOpen, setQrOpen] = useState(false);
+  const [scanOpen, setScanOpen] = useState(false);
+  const [scannedRef, setScannedRef] = useState<string | null>(null);
 
   const results = useQuery(api.assets.searchItems, {
     q: q.trim() || undefined,
@@ -190,6 +194,24 @@ export default function Dashboard() {
     category:
       category === "all" ? undefined : (category as ItemDoc["category"]),
   });
+
+  // Recherche exacte (référence/plaque) déclenchée par le scan caméra :
+  // fiable même si le bien scanné est hors des 60 premiers résultats
+  // ou masqué par les filtres actifs.
+  const scanned = useQuery(
+    api.assets.getByReferenceOrPlate,
+    scannedRef ? { code: scannedRef } : "skip",
+  );
+  useEffect(() => {
+    // undefined = skip/chargement ; null = requête terminée, bien introuvable.
+    if (scanned === undefined) return;
+    if (scanned) {
+      setSelectedId(scanned._id);
+    } else {
+      toast.error(t("qrNotFound"));
+    }
+    setScannedRef(null);
+  }, [scanned, t]);
   const locations = useQuery(api.assets.listLocations) ?? [];
   const stats = useQuery(api.assets.getStats) ?? null;
   const detail = useQuery(
@@ -341,7 +363,7 @@ export default function Dashboard() {
     }
   };
 
-  // Recherche par QR : colle/scanne le contenu, ouvre la fiche correspondante.
+  // Recherche par QR (collage manuel) : ouvre la fiche correspondante.
   const handleQrSearch = () => {
     const ref = parseQrPayload(qrInput);
     if (!ref || !results) {
@@ -362,13 +384,17 @@ export default function Dashboard() {
     }
   };
 
-  // Ouvre automatiquement la fiche si l'app est ouverte via un QR (?qr=REF)
+  // Ouvre la fiche si l'app est ouverte via un QR (?qr=REF), et lance le
+  // scanner caméra si l'app est ouverte depuis le raccourci PWA (?scan=1).
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const qr = params.get("qr");
-    if (qr) {
-      setQ(qr);
-      params.delete("qr");
+    const scan = params.get("scan");
+    if (qr) setQ(qr);
+    if (scan === "1") setScanOpen(true);
+    if (qr || scan === "1") {
+      if (qr) params.delete("qr");
+      if (scan === "1") params.delete("scan");
       const next =
         window.location.pathname +
         (params.toString() ? `?${params.toString()}` : "");
@@ -480,14 +506,27 @@ export default function Dashboard() {
                   ))}
                 </SelectContent>
               </Select>
+              {/* Ouvre directement le scanner caméra (mobile/PWA). */}
               <Button
                 type="button"
                 variant="outline"
                 className="h-10 gap-2"
-                onClick={() => setQrOpen((v) => !v)}
+                onClick={() => setScanOpen(true)}
               >
                 <QrCode className="size-4" />
                 <span className="hidden sm:inline">{t("qrScanBtn")}</span>
+              </Button>
+              {/* Saisie manuelle : coller une référence / un contenu QR. */}
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-10 w-10 shrink-0 text-muted-foreground"
+                aria-label={t("qrScanPlaceholder")}
+                title={t("qrScanPlaceholder")}
+                onClick={() => setQrOpen((v) => !v)}
+              >
+                <Keyboard className="size-4" />
               </Button>
             </div>
             {qrOpen && (
@@ -515,6 +554,26 @@ export default function Dashboard() {
             )}
           </CardContent>
         </Card>
+
+        {/* Scanner QR via la caméra (bouton QR ou raccourci ?scan=1). */}
+        <QrScanner
+          open={scanOpen}
+          onOpenChange={setScanOpen}
+          onResult={(ref) => {
+            // Match immédiat via les résultats déjà chargés ; sinon la
+            // requête exacte getByReferenceOrPlate ("scanned") prend le relais.
+            const match = results?.find(
+              (item) =>
+                item.reference.toLowerCase() === ref.toLowerCase() ||
+                (item.plateNumber ?? "").toLowerCase() === ref.toLowerCase(),
+            );
+            if (match) {
+              setSelectedId(match._id);
+            } else {
+              setScannedRef(ref);
+            }
+          }}
+        />
 
         {/* Results table */}
         <Card className="mt-6 shadow-card">

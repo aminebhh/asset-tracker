@@ -71,6 +71,33 @@ export const searchItems = query({
   },
 });
 
+/**
+ * Recherche exacte par référence ou plaque (scan QR / raccourci mobile).
+ * Indépendante des filtres et de la limite de `searchItems` : le scan doit
+ * toujours retrouver le bien scanné, même hors des 60 premiers résultats.
+ */
+export const getByReferenceOrPlate = query({
+  args: { code: v.string() },
+  handler: async (ctx, { code }) => {
+    const needle = norm(code);
+    if (!needle) return null;
+    const items = await ctx.db.query("items").collect();
+    const found = items.find(
+      (i) =>
+        norm(i.reference) === needle ||
+        (i.plateNumber ? norm(i.plateNumber) === needle : false),
+    );
+    if (!found) return null;
+    const location = found.locationId
+      ? await ctx.db.get(found.locationId)
+      : null;
+    return {
+      ...found,
+      locationLabel: location ? `${location.code} — ${location.label}` : null,
+    };
+  },
+});
+
 /** Détail d'un bien avec son historique d'entrées/sorties. */
 export const getItem = query({
   args: { id: v.id("items") },
