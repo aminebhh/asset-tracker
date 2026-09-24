@@ -1,65 +1,153 @@
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { api } from "@/convex/_generated/api";
 import { useI18n } from "@/i18n/I18nContext";
-import { mapRowsToItems } from "@/lib/excel-import";
+import type { TranslationKey } from "@/i18n/translations";
+import { previewImport } from "@/lib/excel-import-wizard";
+import { detectTable, listSheets } from "@/lib/excel-import-wizard";
+import type { ItemInsert } from "@/lib/excel-import";
+import type { SheetTable } from "@/lib/excel-import-wizard";
 import { useMutation } from "convex/react";
-import { Loader2, Upload } from "lucide-react";
-import { useRef, useState } from "react";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  FileSpreadsheet,
+  Layers,
+  Loader2,
+  Table2,
+  Upload,
+} from "lucide-react";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
 
 /**
- * Bouton « Importer Excel » : lit un fichier .xlsx / .xls (SheetJS),
- * mappe les colonnes arabes/français vers le schéma `items` puis insère
- * les enregistrements via la mutation Convex `insertBatch`.
+ * Assistant d'import Excel en 3 étapes :
+ *   1. Classeur — choix du fichier .xlsx / .xls
+ *   2. Feuille  — sélection de la feuille (avec estimé de contenu)
+ *   3. Tableau  — détection du tableau, aperçu du mapping, confirmation
+ *
+ * L'insertion se fait via la mutation Convex `insertBatch` (réservée ADMIN).
  */
+
+type Step = 1 | 2 | 3;
+
+const STEPS: Array<{ n: Step; labelKey: TranslationKey; icon: typeof Upload }> = [
+  { n: 1, labelKey: "importStepWorkbook", icon: FileSpreadsheet },
+  { n: 2, labelKey: "importStepSheet", icon: Layers },
+  { n: 3, labelKey: "importStepTable", icon: Table2 },
+];
+
 export function ExcelImportButton() {
   const { t } = useI18n();
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const [loading, setLoading] = useState(false);
   const insertBatch = useMutation(api.assets.insertBatch);
+
+  const [open, setOpen] = useState(false);
+  const [step, setStep] = useState<Step>(1);
+  const [loading, setLoading] = useState(false);
+  const [workbook, setWorkbook] = useState<XLSX.WorkBook | null>(null);
+  const [fileName, setFileName] = useState<string>("");
+  const [sheetName, setSheetName] = useState<string>("");
+  const [inserting, setInserting] = useState(false);
+
+  const sheetSummaries = useMemo(
+    () => (workbook ? listSheets(workbook) : []),
+    [workbook],
+  );
+
+  const table = useMemo<SheetTable | null>(() => {
+    if (!workbook || !sheetName) return null;
+    const sheet = workbook.Sheets[sheetName];
+    return sheet ? detectTable(sheet) : null;
+  }, [workbook, sheetName]);
+
+  const preview = useMemo(() => {
+    if (!table) return null;
+    try {
+      return previewImport(table);
+    } catch {
+      return null;
+    }
+  }, [table]);
+
+  const reset = () => {
+    setWorkbook(null);
+    setFileName("");
+    setSheetName("");
+    setStep(1);
+    setLoading(false);
+    setInserting(false);
+  };
+
+  const close = () => {
+    setOpen(false);
+    reset();
+  };
 
   const handleFile = async (file: File) => {
     setLoading(true);
+    setFileName(file.name);
     try {
       const buffer = await file.arrayBuffer();
-      const workbook = XLSX.read(buffer, { cellDates: true });
-      const sheet = workbook.Sheets[workbook.SheetNames[0]];
-      if (!sheet) {
-        throw new Error("Feuille introuvable dans le fichier Excel");
+      const wb = XLSX.read(buffer, { cellDates: true });
+      if (wb.SheetNames.length === 0) {
+        throw new Error(t("importNoSheets"));
       }
-      const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, {
-        defval: "",
-      });
-
-      const { items, skipped } = mapRowsToItems(rows);
-      if (items.length === 0) {
-        throw new Error(
-          "Aucune ligne exploitable trouvée (colonnes « نوع المحجوز / Libellé » requises)",
-        );
-      }
-
-      const result = await insertBatch({ items });
-
-      toast.success(`${result.inserted} bien(s) importé(s) depuis Excel`);
-      if (skipped.length > 0) {
-        toast.warning(
-          `${skipped.length} ligne(s) ignorée(s) : ${skipped
-            .slice(0, 3)
-            .map((s) => `ligne ${s.row} (${s.reason})`)
-            .join(", ")}${skipped.length > 3 ? "…" : ""}`,
-        );
-      }
+      setWorkbook(wb);
+      // Pré-sélection de la première feuille
+      setSheetName(wb.SheetNames[0]);
+      setStep(2);
     } catch (err) {
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : "Échec de l'import du fichier Excel",
-      );
+      toast.error(err instanceof Error ? err.message : t("importReadError"));
+      setFileName("");
     } finally {
       setLoading(false);
-      // Permet de réimporter le même fichier
       if (inputRef.current) inputRef.current.value = "";
+    }
+  };
+
+  const handleConfirm = async () => {
+    if (!preview || preview.items.length === 0) return;
+    setInserting(true);
+    try {
+      const result = await insertBatch({
+        items: preview.items.map((i) => ({ ...i })),
+      });
+      toast.success(`${result.inserted} ${t("importInsertedSuffix")}`);
+      if (preview.skipped.length > 0) {
+        toast.warning(`${preview.skipped.length} ${t("importSkippedSuffix")}`);
+      }
+      close();
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : t("importInsertError"),
+      );
+      setInserting(false);
     }
   };
 
@@ -79,16 +167,256 @@ export function ExcelImportButton() {
         type="button"
         variant="outline"
         className="gap-2 shadow-card"
-        disabled={loading}
-        onClick={() => inputRef.current?.click()}
+        onClick={() => {
+          reset();
+          setOpen(true);
+          // Étape 1 : ouvre directement le sélecteur de classeur
+          setTimeout(() => inputRef.current?.click(), 0);
+        }}
       >
-        {loading ? (
-          <Loader2 className="size-4 animate-spin" />
-        ) : (
-          <Upload className="size-4" />
-        )}
+        <Upload className="size-4" />
         {t("importExcel")}
       </Button>
+
+      <Dialog open={open} onOpenChange={(v) => (v ? setOpen(true) : close())}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <FileSpreadsheet className="size-5 text-primary" />
+              {t("importTitle")}
+            </DialogTitle>
+            <DialogDescription>{t("importSubtitle")}</DialogDescription>
+          </DialogHeader>
+
+          {/* Stepper */}
+          <div className="flex items-center gap-2">
+            {STEPS.map((s, i) => {
+              const active = step === s.n;
+              const done = step > s.n;
+              return (
+                <div key={s.n} className="flex flex-1 items-center gap-2">
+                  <span
+                    className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                      active
+                        ? "bg-primary/10 text-primary"
+                        : done
+                          ? "text-muted-foreground"
+                          : "text-muted-foreground/60"
+                    }`}
+                  >
+                    {done ? (
+                      <CheckCircle2 className="size-3.5 text-primary" />
+                    ) : (
+                      <s.icon className="size-3.5" />
+                    )}
+                    <span className="hidden sm:inline">{t(s.labelKey)}</span>
+                  </span>
+                  {i < STEPS.length - 1 && (
+                    <div className="h-px flex-1 bg-border" />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Étape 1 : classeur */}
+          {step === 1 && (
+            <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed p-8 text-center">
+              <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <FileSpreadsheet className="size-6" />
+              </div>
+              <div>
+                <p className="text-sm font-medium">{t("importChooseFile")}</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {t("importFormats")}
+                </p>
+              </div>
+              <Button
+                type="button"
+                className="gap-2"
+                onClick={() => inputRef.current?.click()}
+                disabled={loading}
+              >
+                {loading ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Upload className="size-4" />
+                )}
+                {loading ? t("importReading") : t("importBrowse")}
+              </Button>
+            </div>
+          )}
+
+          {/* Étape 2 : feuille */}
+          {step === 2 && workbook && (
+            <div className="flex flex-col gap-4">
+              <div className="flex items-center justify-between gap-2 rounded-lg bg-muted/60 px-3 py-2 text-xs">
+                <span className="flex min-w-0 items-center gap-2">
+                  <FileSpreadsheet className="size-3.5 shrink-0 text-primary" />
+                  <span className="truncate font-medium">{fileName}</span>
+                </span>
+                <Badge variant="secondary">
+                  {sheetSummaries.length} {t("importSheetsCount")}
+                </Badge>
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="sheet-select">{t("importPickSheet")}</Label>
+                <Select value={sheetName} onValueChange={setSheetName}>
+                  <SelectTrigger id="sheet-select">
+                    <SelectValue placeholder={t("importPickSheet")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {sheetSummaries.map((s) => (
+                      <SelectItem key={s.name} value={s.name}>
+                        {s.name} — {s.rowEstimate} {t("importRowsUnit")}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {table ? (
+                <div className="rounded-lg border p-3 text-xs text-muted-foreground">
+                  <p className="flex items-center gap-2">
+                    <Table2 className="size-3.5 text-primary" />
+                    {t("importDetectedTable")
+                      .replace("{rows}", String(preview?.items.length ?? 0))
+                      .replace("{cols}", String(table.headerLabels.length))}
+                  </p>
+                  {preview && preview.skipped.length > 0 && (
+                    <p className="mt-1 text-amber-600 dark:text-amber-400">
+                      {preview.skipped.length} {t("importSkippedSuffix")}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <p className="text-xs text-destructive">
+                  {t("importNoTableFound")}
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Étape 3 : tableau + aperçu */}
+          {step === 3 && (
+            <div className="flex flex-col gap-3">
+              {preview && preview.items.length > 0 ? (
+                <>
+                  <div className="flex items-center gap-2 text-sm">
+                    <CheckCircle2 className="size-4 text-primary" />
+                    {t("importPreviewReady").replace(
+                      "{rows}",
+                      String(preview.items.length),
+                    )}
+                  </div>
+                  <div className="max-h-64 overflow-auto rounded-lg border">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="text-xs">
+                            {t("thReference")}
+                          </TableHead>
+                          <TableHead className="text-xs">
+                            {t("thDesignation")}
+                          </TableHead>
+                          <TableHead className="text-xs">
+                            {t("importColCategory")}
+                          </TableHead>
+                          <TableHead className="text-xs">
+                            {t("thOwner")}
+                          </TableHead>
+                          <TableHead className="text-xs">
+                            {t("thDate")}
+                          </TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {preview.items.slice(0, 8).map((item, i) => (
+                          <TableRow key={i}>
+                            <TableCell className="text-xs font-medium">
+                              {item.reference}
+                            </TableCell>
+                            <TableCell className="max-w-48 truncate text-xs">
+                              {item.label}
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant="outline" className="text-[10px]">
+                                {t(
+                                  `cat${item.category[0].toUpperCase()}${item.category.slice(1)}` as TranslationKey,
+                                )}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-xs">
+                              {item.ownerName}
+                            </TableCell>
+                            <TableCell className="text-xs">
+                              {new Date(item.enteredAt).toLocaleDateString()}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {t("importPreviewHint")}
+                  </p>
+                </>
+              ) : (
+                <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                  {t("importNothingMapped")}
+                </div>
+              )}
+            </div>
+          )}
+
+          <DialogFooter className="gap-2 sm:gap-0">
+            {step > 1 && (
+              <Button
+                type="button"
+                variant="ghost"
+                className="gap-2"
+                onClick={() => setStep((step - 1) as Step)}
+                disabled={inserting}
+              >
+                <ArrowLeft className="size-4" />
+                {t("importBack")}
+              </Button>
+            )}
+            {step === 2 && (
+              <Button
+                type="button"
+                className="gap-2"
+                disabled={!table}
+                onClick={() => setStep(3)}
+              >
+                <Table2 className="size-4" />
+                {t("importNext")}
+              </Button>
+            )}
+            {step === 3 && (
+              <Button
+                type="button"
+                className="gap-2"
+                disabled={!preview || preview.items.length === 0 || inserting}
+                onClick={() => void handleConfirm()}
+              >
+                {inserting ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="size-4" />
+                )}
+                {inserting
+                  ? t("importInserting")
+                  : t("importConfirm").replace(
+                      "{rows}",
+                      String(preview?.items.length ?? 0),
+                    )}
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

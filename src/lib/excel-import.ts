@@ -160,8 +160,8 @@ export type MapResult = {
 };
 
 /** Colonnes minimales pour accepter une ligne : référence OU libellé. */
-function rowIsEmpty(mapped: Partial<ItemInsert>): boolean {
-  return !mapped.reference && !mapped.label;
+function hasAnyData(mapped: Partial<ItemInsert>): boolean {
+  return Object.values(mapped).some((v) => v !== undefined);
 }
 
 /**
@@ -194,7 +194,7 @@ export function mapRowsToItems(
       }
     }
 
-    if (rowIsEmpty(mapped)) return; // ligne vide : ignorée silencieusement
+    if (!hasAnyData(mapped)) return; // ligne totalement vide : ignorée silencieusement
 
     const rowNumber = idx + 2; // +2 : entête + index 0
     const label = mapped.label?.trim();
