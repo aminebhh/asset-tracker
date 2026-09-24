@@ -27,6 +27,12 @@ import {
 import { api } from "@/convex/_generated/api";
 import { useI18n } from "@/i18n/I18nContext";
 import type { TranslationKey } from "@/i18n/translations";
+import {
+  ColumnMappingEditor,
+  guessMapping,
+  type ColumnMapping,
+} from "@/components/ColumnMappingEditor";
+import { useAuth } from "@/hooks/use-auth";
 import { toDbItems } from "@/lib/excel-import";
 import {
   analyzeWorkbook,
@@ -81,8 +87,10 @@ const CATEGORY_LABEL_KEYS: Record<string, TranslationKey> = {
 
 export function ExcelImportButton() {
   const { t } = useI18n();
+  const { user } = useAuth();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const insertBatch = useMutation(api.assets.insertBatch);
+  const isAdmin = user?.role === "admin";
 
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<Step>(1);
@@ -109,14 +117,19 @@ export function ExcelImportButton() {
     return sheet ? detectTable(sheet) : null;
   }, [workbook, sheetName]);
 
+  const [columnMapping, setColumnMapping] = useState<ColumnMapping>({});
+
   const preview = useMemo(() => {
     if (!table) return null;
     try {
-      return previewImport(table, { categoryCodes: analysis?.categoryMap });
+      return previewImport(table, {
+        categoryCodes: analysis?.categoryMap,
+        columnMapping,
+      });
     } catch {
       return null;
     }
-  }, [table, analysis]);
+  }, [table, analysis, columnMapping]);
 
   const reset = () => {
     setWorkbook(null);
@@ -144,6 +157,7 @@ export function ExcelImportButton() {
       setWorkbook(wb);
       // Pré-sélection de la première feuille (tableau principal le plus probable)
       setSheetName(wb.SheetNames[0]);
+      setColumnMapping({});
       setStep(2);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("importReadError"));
@@ -347,6 +361,15 @@ export function ExcelImportButton() {
           {/* Étape 3 : tableau + aperçu */}
           {step === 3 && (
             <div className="flex flex-col gap-3">
+              {isAdmin && table && (
+                <ColumnMappingEditor
+                  headerLabels={table.headerLabels}
+                  mapping={columnMapping}
+                  onChange={(m) => {
+                    setColumnMapping(m);
+                  }}
+                />
+              )}
               {preview && preview.items.length > 0 ? (
                 <>
                   <div className="flex items-center gap-2 text-sm">
@@ -435,7 +458,11 @@ export function ExcelImportButton() {
                 type="button"
                 className="gap-2"
                 disabled={!table}
-                onClick={() => setStep(3)}
+                onClick={() => {
+                  // Initialisation du mappage avec la détection auto
+                  if (table) setColumnMapping(guessMapping(table.headerLabels));
+                  setStep(3);
+                }}
               >
                 <Table2 className="size-4" />
                 {t("importNext")}

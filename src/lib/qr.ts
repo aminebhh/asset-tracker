@@ -9,10 +9,16 @@ import { translations, type Lang } from "@/i18n/translations";
  * (scannable depuis le mobile, ouvre la fiche du bien sur l'appareil).
  */
 
+/** Base URL pour les QR (SSR/test-safe). */
+function baseUrl(): string {
+  if (typeof window !== "undefined") {
+    return window.location.origin + window.location.pathname;
+  }
+  return "https://parc.local/";
+}
+
 export function qrPayload(reference: string): string {
-  if (typeof window === "undefined") return reference;
-  const base = window.location.origin + window.location.pathname;
-  return `${base}?qr=${encodeURIComponent(reference)}`;
+  return `${baseUrl()}?qr=${encodeURIComponent(reference)}`;
 }
 
 /** Génère une data-URL PNG du QR code (usage : <img src> et impression). */
@@ -36,14 +42,15 @@ export async function generateQrDataUrl(
 export function parseQrPayload(text: string): string | null {
   const s = (text ?? "").trim();
   if (!s) return null;
-  try {
-    if (s.includes("?qr=")) {
-      const url = new URL(s, window.location.origin);
-      const qr = url.searchParams.get("qr");
-      return qr ? qr.trim() : null;
+  if (s.includes("?qr=")) {
+    const match = s.match(/[?&]qr=([^&]+)/);
+    if (match) {
+      try {
+        return decodeURIComponent(match[1]).trim() || null;
+      } catch {
+        return match[1].trim() || null;
+      }
     }
-  } catch {
-    // pas une URL — continue
   }
   return s;
 }

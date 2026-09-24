@@ -107,6 +107,47 @@ export function matchHeader(header: string): keyof typeof COLUMN_ALIASES | null 
   return null;
 }
 
+/** Liste des champs mappables (ordre d'affichage dans l'UI de mapping). */
+export const MAPPABLE_FIELDS = Object.keys(
+  COLUMN_ALIASES,
+) as Array<keyof typeof COLUMN_ALIASES>;
+
+/** Entête canonique reconnu par matchHeader pour chaque champ (1er alias). */
+export function canonicalHeaderFor(field: string): string {
+  const aliases = COLUMN_ALIASES[field];
+  return aliases ? aliases[0] : field;
+}
+
+/**
+ * Applique un mappage manuel colonne → champ : les colonnes choisies par
+ * l'admin sont recopiées sous leur entête canonique ; les colonnes mappées
+ * sont retirées du pass-through (pas de double détection auto).
+ * mapping : { champ: entête du fichier } — absent = détection auto.
+ */
+export function applyColumnMapping(
+  rows: Array<Record<string, unknown>>,
+  mapping: Record<string, string | undefined>,
+): Array<Record<string, unknown>> {
+  const assigned = new Map(
+    Object.entries(mapping).filter(([, col]) => !!col) as Array<
+      [string, string]
+    >,
+  );
+  if (assigned.size === 0) return rows;
+  const mappedColumns = new Set(assigned.values());
+
+  return rows.map((row) => {
+    const out: Record<string, unknown> = {};
+    for (const [header, value] of Object.entries(row)) {
+      if (!mappedColumns.has(header)) out[header] = value;
+    }
+    for (const [field, col] of assigned) {
+      out[canonicalHeaderFor(field)] = row[col] ?? "";
+    }
+    return out;
+  });
+}
+
 /**
  * Inférence de la catégorie à partir d'un texte (فئة المحجوز, tableau 2…).
  * Règles (dans l'ordre) :
@@ -297,17 +338,22 @@ function hasAnyData(mapped: Partial<MappedItem>): boolean {
  * - Emplacement : رمز الموقع normalisé, résolu en locationId côté serveur.
  */
 export function mapRowsToItems(
-  rows: Array<Record<string, unknown>>,
+  rowsRaw: Array<Record<string, unknown>>,
   options: {
     now?: number;
     currentCount?: number;
     /** Table code → catégorie issue du tableau 2 du classeur. */
     categoryCodes?: Record<string, Category>;
+    /** Mappage manuel admin : { champ: colonne du fichier }. */
+    columnMapping?: Record<string, string | undefined>;
   } = {},
 ): MapResult {
   const now = options.now ?? Date.now();
   const base = options.currentCount ?? 0;
   const codeMap = options.categoryCodes ?? {};
+  const rows = options.columnMapping
+    ? applyColumnMapping(rowsRaw, options.columnMapping)
+    : rowsRaw;
   const items: MappedItem[] = [];
   const skipped: Array<{ row: number; reason: string }> = [];
 

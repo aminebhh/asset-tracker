@@ -267,11 +267,14 @@ export function previewImport(
     now?: number;
     currentCount?: number;
     categoryCodes?: Record<string, Category>;
+    /** Mappage manuel admin : { champ: colonne du fichier }. */
+    columnMapping?: Record<string, string | undefined>;
   } = {},
 ): MapResult {
   return mapRowsToItems(table.rows, {
     now: options.now ?? Date.now(),
     currentCount: options.currentCount ?? 0,
     categoryCodes: options.categoryCodes,
+    columnMapping: options.columnMapping,
   });
 }
