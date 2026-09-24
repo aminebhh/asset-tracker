@@ -129,7 +129,6 @@ describe("previewImport", () => {
       label: "سيارة Isuzu",
       category: "automobile",
       ownerName: "Ali",
-      status: "en_stock",
     });
     expect(preview.items[0].enteredAt).toBe(
       new Date(2024, 0, 15, 12, 0, 0).getTime(),

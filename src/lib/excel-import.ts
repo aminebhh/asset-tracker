@@ -150,7 +150,6 @@ export type ItemInsert = {
   seizingAuthority?: string;
   seizurePvNumber?: string;
   enteredAt: number;
-  status: "en_stock";
 };
 
 /** Résultat du mapping d'une feuille Excel. */
@@ -217,7 +216,6 @@ export function mapRowsToItems(
       category: inferCategory(label),
       ownerName: mapped.ownerName?.trim() || UNKNOWN_OWNER,
       enteredAt,
-      status: "en_stock",
       plateNumber: mapped.plateNumber,
       brand: mapped.brand,
       model: mapped.model,

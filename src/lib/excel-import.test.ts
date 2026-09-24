@@ -140,7 +140,6 @@ describe("mapRowsToItems", () => {
     expect(item.seizingAuthority).toBe("الشرطة");
     expect(item.seizurePvNumber).toBe("PV-99");
     expect(item.notes).toBe("en bon état");
-    expect(item.status).toBe("en_stock");
   });
 
   it("met Inconnu si le propriétaire est vide et ignore les lignes vides", () => {
