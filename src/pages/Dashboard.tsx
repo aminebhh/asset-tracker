@@ -41,7 +41,7 @@ import { useI18n } from "@/i18n/I18nContext";
 import type { TranslationKey } from "@/i18n/translations";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { useMutation, useQuery } from "convex/react";
+import { useConvex, useMutation, useQuery } from "convex/react";
 import {
   ArrowLeft,
   BadgeCheck,
@@ -55,9 +55,7 @@ import {
   Keyboard,
   LogIn,
   LogOut,
-  MapPin,
   PackageOpen,
-  Pencil,
   Phone,
   Printer,
   QrCode,
@@ -68,7 +66,7 @@ import {
   Trash2,
   User,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { parseQrPayload } from "@/lib/qr";
 
@@ -183,17 +181,23 @@ export default function Dashboard() {
   const { user } = useAuth();
   const { t, lang } = useI18n();
   const { printElement } = usePrintStyles();
-  const [q, setQ] = useState("");
+  // Initialisation depuis l'URL (?qr=RÉF pour ouverture par QR papier,
+  // ?scan=1 pour le raccourci scanner de la PWA) — sans effet de bord.
+  const [q, setQ] = useState(
+    () => new URLSearchParams(window.location.search).get("qr") ?? "",
+  );
   const [status, setStatus] = useState<"all" | "en_stock" | "sorti">("all");
   const [category, setCategory] = useState<string>("all");
   const [selectedId, setSelectedId] = useState<Id<"items"> | null>(null);
   const [dialog, setDialog] = useState<DialogMode>({ kind: "none" });
   const [qrInput, setQrInput] = useState("");
   const [qrOpen, setQrOpen] = useState(false);
-  const [scanOpen, setScanOpen] = useState(false);
-  const [scannedRef, setScannedRef] = useState<string | null>(null);
+  const [scanOpen, setScanOpen] = useState(
+    () => new URLSearchParams(window.location.search).get("scan") === "1",
+  );
   const [entryPhotos, setEntryPhotos] = useState<LocalPhotoItem[]>([]);
   const [photoRefresh, setPhotoRefresh] = useState(0);
+  const [printedAt, setPrintedAt] = useState(() => Date.now());
 
   const results = useQuery(api.assets.searchItems, {
     q: q.trim() || undefined,
@@ -202,29 +206,50 @@ export default function Dashboard() {
       category === "all" ? undefined : (category as ItemDoc["category"]),
   });
 
-  // Recherche exacte (référence/plaque) déclenchée par le scan caméra :
-  // fiable même si le bien scanné est hors des 60 premiers résultats
-  // ou masqué par les filtres actifs.
-  const scanned = useQuery(
-    api.assets.getByReferenceOrPlate,
-    scannedRef ? { code: scannedRef } : "skip",
-  );
-  useEffect(() => {
-    // undefined = skip/chargement ; null = requête terminée, bien introuvable.
-    if (scanned === undefined) return;
-    if (scanned) {
-      setSelectedId(scanned._id);
-    } else {
-      toast.error(t("qrNotFound"));
-    }
-    setScannedRef(null);
-  }, [scanned, t]);
   const locations = useQuery(api.assets.listLocations) ?? [];
   const stats = useQuery(api.assets.getStats) ?? null;
   const detail = useQuery(
     api.assets.getItem,
     selectedId ? { id: selectedId } : "skip",
   );
+
+  const convex = useConvex();
+
+  /** Ouvre la fiche d'un bien (horodatage pour la carte imprimable). */
+  const openDetail = (id: Id<"items">) => {
+    setSelectedId(id);
+    setPrintedAt(Date.now());
+  };
+
+  /**
+   * Résout une référence scannée/collée : d'abord dans les résultats
+   * chargés, puis via la recherche exacte (référence/plaque) qui reste
+   * fiable même hors des 60 premiers résultats ou sous filtres actifs.
+   */
+  const resolveQrRef = async (ref: string): Promise<Id<"items"> | null> => {
+    const needle = ref.toLowerCase();
+    const local = results?.find(
+      (item) =>
+        item.reference.toLowerCase() === needle ||
+        (item.plateNumber ?? "").toLowerCase() === needle,
+    );
+    if (local) return local._id;
+    try {
+      const exact = await convex.query(api.assets.getByReferenceOrPlate, {
+        code: ref,
+      });
+      return exact ? exact._id : null;
+    } catch {
+      return null;
+    }
+  };
+
+  /** Scan caméra : ouvre la fiche si trouvé, sinon message d'erreur. */
+  const handleScanRef = async (ref: string) => {
+    const id = await resolveQrRef(ref);
+    if (id) openDetail(id);
+    else toast.error(t("qrNotFound"));
+  };
 
   const registerEntry = useMutation(api.assets.registerEntry);
   const registerExit = useMutation(api.assets.registerExit);
@@ -309,7 +334,7 @@ export default function Dashboard() {
       toast.success(t("entrySuccess"));
       await uploadEntryPhotos(id, entryPhotos);
       setDialog({ kind: "none" });
-      setSelectedId(id);
+      openDetail(id);
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : t("errorGeneric"),
@@ -394,19 +419,15 @@ export default function Dashboard() {
   };
 
   // Recherche par QR (collage manuel) : ouvre la fiche correspondante.
-  const handleQrSearch = () => {
+  const handleQrSearch = async () => {
     const ref = parseQrPayload(qrInput);
-    if (!ref || !results) {
+    if (!ref) {
       toast.error(t("qrNotFound"));
       return;
     }
-    const match = results.find(
-      (item) =>
-        item.reference.toLowerCase() === ref.toLowerCase() ||
-        (item.plateNumber ?? "").toLowerCase() === ref.toLowerCase(),
-    );
-    if (match) {
-      setSelectedId(match._id);
+    const id = await resolveQrRef(ref);
+    if (id) {
+      openDetail(id);
       setQrOpen(false);
       setQrInput("");
     } else {
@@ -414,17 +435,12 @@ export default function Dashboard() {
     }
   };
 
-  // Ouvre la fiche si l'app est ouverte via un QR (?qr=REF), et lance le
-  // scanner caméra si l'app est ouverte depuis le raccourci PWA (?scan=1).
+  // Nettoie l'URL après ouverture via ?qr= / ?scan=1 (sans setState).
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const qr = params.get("qr");
-    const scan = params.get("scan");
-    if (qr) setQ(qr);
-    if (scan === "1") setScanOpen(true);
-    if (qr || scan === "1") {
-      if (qr) params.delete("qr");
-      if (scan === "1") params.delete("scan");
+    if (params.get("qr") || params.get("scan")) {
+      params.delete("qr");
+      params.delete("scan");
       const next =
         window.location.pathname +
         (params.toString() ? `?${params.toString()}` : "");
@@ -589,20 +605,7 @@ export default function Dashboard() {
         <QrScanner
           open={scanOpen}
           onOpenChange={setScanOpen}
-          onResult={(ref) => {
-            // Match immédiat via les résultats déjà chargés ; sinon la
-            // requête exacte getByReferenceOrPlate ("scanned") prend le relais.
-            const match = results?.find(
-              (item) =>
-                item.reference.toLowerCase() === ref.toLowerCase() ||
-                (item.plateNumber ?? "").toLowerCase() === ref.toLowerCase(),
-            );
-            if (match) {
-              setSelectedId(match._id);
-            } else {
-              setScannedRef(ref);
-            }
-          }}
+          onResult={(ref) => void handleScanRef(ref)}
         />
 
         {/* Results table */}
@@ -649,7 +652,7 @@ export default function Dashboard() {
                   {results.map((item) => (
                     <TableRow
                       key={item._id}
-                      onClick={() => setSelectedId(item._id)}
+                      onClick={() => openDetail(item._id)}
                       className="cursor-pointer"
                     >
                       <TableCell className="whitespace-nowrap ps-6 font-mono text-xs text-muted-foreground">
@@ -747,7 +750,7 @@ export default function Dashboard() {
               <div className="hidden print:block">
                 <p className="text-sm font-bold">{t("assetCardTitle")}</p>
                 <p className="text-xs text-muted-foreground">
-                  {t("appName")} · {t("generatedOn")} {formatDateTime(Date.now())}
+                  {t("appName")} · {t("generatedOn")} {formatDateTime(printedAt)}
                 </p>
               </div>
 
