@@ -198,4 +198,93 @@ describe("mapRowsToItems", () => {
     );
     expect(result.items[0].reference).toBe("77");
   });
+
+  it("structure du registre (tableau 1) : référence composée n°-code-année", () => {
+    const result = mapRowsToItems(
+      [
+        {
+          "رقم": 8,
+          "رمز الفئة": "CLR",
+          "السنة": 2007,
+          "رمز الموقع": "00P3",
+          "الرقم الفندى": 1,
+          "فئة المحجوز": "شاحنة خفيفة",
+          "نوع المحجوز": "Estafette",
+          "الرقم المنجني": "75 TU 6351",
+          "تاريخ الحجز": "01/01/2007",
+        },
+      ],
+      { now: Date.parse("2024-06-01T10:00:00") },
+    );
+    const item = result.items[0];
+    expect(item.reference).toBe("1-CLR-2007"); // الرقم الفندى + رمز الفئة + السنة
+    expect(item.category).toBe("automobile"); // فئة المحجوز : شاحنة خفيفة
+    expect(item.label).toBe("Estafette");
+    expect(item.plateNumber).toBe("75 TU 6351");
+    expect(item.locationCode).toBe("00P3");
+    expect(item.year).toBe(2007);
+    expect(item.enteredAt).toBe(
+      new Date(2007, 0, 1, 12, 0, 0).getTime(),
+    );
+  });
+
+  it("tableau 2 : le code رمز الفئة résout la catégorie (VR → سيارة)", () => {
+    const result = mapRowsToItems(
+      [{ "رمز الفئة": "VR", "نوع المحجوز": "Estafette" }],
+      {
+        now: Date.parse("2024-06-01T10:00:00"),
+        categoryCodes: { VR: "automobile", CLR: "automobile" },
+      },
+    );
+    expect(result.items[0].category).toBe("automobile");
+  });
+
+  it("فئة المحجوز prime sur la désignation pour la catégorie", () => {
+    const result = mapRowsToItems(
+      [{ "فئة المحجوز": "دراجة نارية", "نوع المحجوز": "Vespa 50" }],
+      { now: Date.parse("2024-06-01T10:00:00") },
+    );
+    expect(result.items[0].category).toBe("moto");
+  });
+
+  it("لملاحظات (الملاحظات) et اسم اصاحب المحجوز sont reconnus", () => {
+    const result = mapRowsToItems(
+      [
+        {
+          "نوع المحجوز": "PEUGEOT 404",
+          "اسم اصاحب المحجوز": "عبد الحجيب بن عمار الميساوي",
+          "الملاحظات": "سنة",
+        },
+      ],
+      { now: Date.parse("2024-06-01T10:00:00") },
+    );
+    expect(result.items[0].ownerName).toBe("عبد الحجيب بن عمار الميساوي");
+    expect(result.items[0].notes).toBe("سنة");
+  });
+
+  it("toDbItems strippe les champs internes (categoryCode, year…)", async () => {
+    const { toDbItems } = await import("@/lib/excel-import");
+    const result = mapRowsToItems(
+      [
+        {
+          "الرقم الفندى": 3,
+          "رمز الفئة": "VR",
+          "السنة": 2007,
+          "رمز الموقع": "00P3",
+          "فئة المحجوز": "سيارة",
+          "نوع المحجوز": "Estafette",
+        },
+      ],
+      { now: Date.parse("2024-06-01T10:00:00") },
+    );
+    const db = toDbItems(result.items);
+    expect(Object.keys(db[0]).sort()).toEqual([
+      "category",
+      "enteredAt",
+      "label",
+      "locationCode",
+      "ownerName",
+      "reference",
+    ]);
+  });
 });

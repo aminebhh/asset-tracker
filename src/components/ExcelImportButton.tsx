@@ -27,10 +27,14 @@ import {
 import { api } from "@/convex/_generated/api";
 import { useI18n } from "@/i18n/I18nContext";
 import type { TranslationKey } from "@/i18n/translations";
-import { previewImport } from "@/lib/excel-import-wizard";
-import { detectTable, listSheets } from "@/lib/excel-import-wizard";
-import type { ItemInsert } from "@/lib/excel-import";
-import type { SheetTable } from "@/lib/excel-import-wizard";
+import { toDbItems } from "@/lib/excel-import";
+import {
+  analyzeWorkbook,
+  detectTable,
+  listSheets,
+  previewImport,
+  type SheetTable,
+} from "@/lib/excel-import-wizard";
 import { useMutation } from "convex/react";
 import {
   ArrowLeft,
@@ -38,6 +42,7 @@ import {
   FileSpreadsheet,
   Layers,
   Loader2,
+  MapPin,
   Table2,
   Upload,
 } from "lucide-react";
@@ -48,10 +53,13 @@ import * as XLSX from "xlsx";
 /**
  * Assistant d'import Excel en 3 étapes :
  *   1. Classeur — choix du fichier .xlsx / .xls
- *   2. Feuille  — sélection de la feuille (avec estimé de contenu)
- *   3. Tableau  — détection du tableau, aperçu du mapping, confirmation
+ *   2. Feuille  — sélection de la feuille principale (tableau 1)
+ *   3. Tableau  — aperçu du mapping, confirmation
  *
- * L'insertion se fait via la mutation Convex `insertBatch` (réservée ADMIN).
+ * Les tables de codes (tableau 2 « الفئة » → catégorie, tableau 3
+ * « المغازة » → magasins) sont détectées automatiquement dans tout le
+ * classeur. L'insertion se fait via la mutation Convex `insertBatch`
+ * (réservée ADMIN).
  */
 
 type Step = 1 | 2 | 3;
@@ -61,6 +69,15 @@ const STEPS: Array<{ n: Step; labelKey: TranslationKey; icon: typeof Upload }> =
   { n: 2, labelKey: "importStepSheet", icon: Layers },
   { n: 3, labelKey: "importStepTable", icon: Table2 },
 ];
+
+const CATEGORY_LABEL_KEYS: Record<string, TranslationKey> = {
+  automobile: "catAutomobile",
+  moto: "catMoto",
+  velo: "catVelo",
+  electromenager: "catElectromenager",
+  outil: "catOutil",
+  autre: "catAutre",
+};
 
 export function ExcelImportButton() {
   const { t } = useI18n();
@@ -74,6 +91,12 @@ export function ExcelImportButton() {
   const [fileName, setFileName] = useState<string>("");
   const [sheetName, setSheetName] = useState<string>("");
   const [inserting, setInserting] = useState(false);
+
+  // Tables de codes détectées automatiquement (tableaux 2 & 3)
+  const analysis = useMemo(() => {
+    if (!workbook) return null;
+    return analyzeWorkbook(workbook);
+  }, [workbook]);
 
   const sheetSummaries = useMemo(
     () => (workbook ? listSheets(workbook) : []),
@@ -89,11 +112,11 @@ export function ExcelImportButton() {
   const preview = useMemo(() => {
     if (!table) return null;
     try {
-      return previewImport(table);
+      return previewImport(table, { categoryCodes: analysis?.categoryMap });
     } catch {
       return null;
     }
-  }, [table]);
+  }, [table, analysis]);
 
   const reset = () => {
     setWorkbook(null);
@@ -119,7 +142,7 @@ export function ExcelImportButton() {
         throw new Error(t("importNoSheets"));
       }
       setWorkbook(wb);
-      // Pré-sélection de la première feuille
+      // Pré-sélection de la première feuille (tableau principal le plus probable)
       setSheetName(wb.SheetNames[0]);
       setStep(2);
     } catch (err) {
@@ -135,9 +158,7 @@ export function ExcelImportButton() {
     if (!preview || preview.items.length === 0) return;
     setInserting(true);
     try {
-      const result = await insertBatch({
-        items: preview.items.map((i) => ({ ...i })),
-      });
+      const result = await insertBatch({ items: toDbItems(preview.items) });
       toast.success(`${result.inserted} ${t("importInsertedSuffix")}`);
       if (preview.skipped.length > 0) {
         toast.warning(`${preview.skipped.length} ${t("importSkippedSuffix")}`);
@@ -150,6 +171,13 @@ export function ExcelImportButton() {
       setInserting(false);
     }
   };
+
+  const locationsFound = analysis
+    ? Object.keys(analysis.locationMap).length
+    : 0;
+  const categoriesFound = analysis
+    ? Object.keys(analysis.categoryMap).length
+    : 0;
 
   return (
     <>
@@ -276,6 +304,24 @@ export function ExcelImportButton() {
                 </Select>
               </div>
 
+              {/* Tables de codes détectées (tableaux 2 & 3) */}
+              {(categoriesFound > 0 || locationsFound > 0) && (
+                <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-primary/5 px-3 py-2 text-xs">
+                  {categoriesFound > 0 && (
+                    <Badge variant="outline" className="gap-1">
+                      <Table2 className="size-3" />
+                      {categoriesFound} {t("importCategoriesFound")}
+                    </Badge>
+                  )}
+                  {locationsFound > 0 && (
+                    <Badge variant="outline" className="gap-1">
+                      <MapPin className="size-3" />
+                      {locationsFound} {t("importLocationsFound")}
+                    </Badge>
+                  )}
+                </div>
+              )}
+
               {table ? (
                 <div className="rounded-lg border p-3 text-xs text-muted-foreground">
                   <p className="flex items-center gap-2">
@@ -324,34 +370,35 @@ export function ExcelImportButton() {
                             {t("importColCategory")}
                           </TableHead>
                           <TableHead className="text-xs">
-                            {t("thOwner")}
+                            {t("thPlate")}
                           </TableHead>
                           <TableHead className="text-xs">
-                            {t("thDate")}
+                            {t("importColLocation")}
                           </TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {preview.items.slice(0, 8).map((item, i) => (
                           <TableRow key={i}>
-                            <TableCell className="text-xs font-medium">
+                            <TableCell className="whitespace-nowrap text-xs font-medium">
                               {item.reference}
                             </TableCell>
-                            <TableCell className="max-w-48 truncate text-xs">
+                            <TableCell className="max-w-40 truncate text-xs">
                               {item.label}
                             </TableCell>
                             <TableCell>
                               <Badge variant="outline" className="text-[10px]">
-                                {t(
-                                  `cat${item.category[0].toUpperCase()}${item.category.slice(1)}` as TranslationKey,
-                                )}
+                                {t(CATEGORY_LABEL_KEYS[item.category])}
                               </Badge>
                             </TableCell>
                             <TableCell className="text-xs">
-                              {item.ownerName}
+                              {item.plateNumber ?? "—"}
                             </TableCell>
                             <TableCell className="text-xs">
-                              {new Date(item.enteredAt).toLocaleDateString()}
+                              {item.locationCode
+                                ? analysis?.locationMap[item.locationCode] ??
+                                  item.locationCode
+                                : "—"}
                             </TableCell>
                           </TableRow>
                         ))}

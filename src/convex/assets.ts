@@ -474,6 +474,7 @@ export const insertBatch = mutation({
         seizingAuthority: v.optional(v.string()),
         seizurePvNumber: v.optional(v.string()),
         enteredAt: v.number(), // timestamp ms
+        locationCode: v.optional(v.string()), // code magasin (tableau 3)
       }),
     ),
   },
@@ -492,10 +493,40 @@ export const insertBatch = mutation({
       }
     }
 
+    // Résolution des emplacements : cache code → locationId, avec
+    // création automatique des magasins manquants (tableau 3 du classeur).
+    const locationCache = new Map<string, Id<"locations">>();
+    const resolveLocation = async (
+      code: string | undefined,
+    ): Promise<Id<"locations"> | undefined> => {
+      if (!code) return undefined;
+      const normalized = code.trim().toUpperCase();
+      const cached = locationCache.get(normalized);
+      if (cached) return cached;
+      const existing = await ctx.db
+        .query("locations")
+        .withIndex("code", (l) => l.eq("code", normalized))
+        .first();
+      if (existing) {
+        locationCache.set(normalized, existing._id);
+        return existing._id;
+      }
+      const newId = await ctx.db.insert("locations", {
+        code: normalized,
+        label: `Magasin ${normalized}`,
+        zone: "import",
+      });
+      locationCache.set(normalized, newId);
+      return newId;
+    };
+
     const ids: Array<Id<"items">> = [];
     for (const item of items) {
+      const { locationCode, ...fields } = item;
+      const locationId = await resolveLocation(locationCode);
       const itemId = await ctx.db.insert("items", {
-        ...item,
+        ...fields,
+        locationId,
         status: "en_stock",
       });
       ids.push(itemId);
@@ -503,6 +534,7 @@ export const insertBatch = mutation({
         itemId,
         type: "entree",
         at: item.enteredAt,
+        locationId,
         note: "Import Excel",
       });
     }

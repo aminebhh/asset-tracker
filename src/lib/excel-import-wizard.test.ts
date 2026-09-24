@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import * as XLSX from "xlsx";
 import {
-  countRecognizedColumns,
+  analyzeWorkbook,
+  detectAllTables,
   detectTable,
   listSheets,
   previewImport,
@@ -106,11 +107,80 @@ describe("detectTable", () => {
   });
 });
 
-describe("countRecognizedColumns", () => {
-  it("compte les colonnes reconnues", () => {
-    expect(
-      countRecognizedColumns(["رقم التسجيل", "نوع المحجوز", "inconnu"]),
-    ).toBe(2);
+describe("analyzeWorkbook — tableaux 2 & 3", () => {
+  it("détecte le tableau 2 (الفئة) et construit la table code → catégorie", () => {
+    const wsCat = XLSX.utils.aoa_to_sheet([
+      ["الرمز", "الفئة"],
+      ["E0", "معدات طرقات"],
+      ["VR", "سيارة"],
+      ["CLR", "شاحنة خفيفة"],
+    ]);
+    const wb: XLSX.WorkBook = {
+      SheetNames: ["الوجة"],
+      Sheets: { "الوجة": wsCat },
+    };
+    const analysis = analyzeWorkbook(wb);
+    expect(analysis.categorySheet).toBe("الوجة");
+    expect(analysis.categoryMap["VR"]).toBe("automobile");
+    expect(analysis.categoryMap["CLR"]).toBe("automobile");
+    expect(analysis.categoryMap["E0"]).toBe("outil");
+  });
+
+  it("détecte le tableau 3 (المغازة) et construit la table code → magasin", () => {
+    const wsLoc = XLSX.utils.aoa_to_sheet([
+      ["الرمز", "المغازة"],
+      ["00P1", "المستودع 1"],
+      ["00ME", "مغازة المواد الكهربائية"],
+    ]);
+    const wb: XLSX.WorkBook = {
+      SheetNames: ["المغازة"],
+      Sheets: { "المغازة": wsLoc },
+    };
+    const analysis = analyzeWorkbook(wb);
+    expect(analysis.locationSheet).toBe("المغازة");
+    expect(analysis.locationMap["00P1"]).toBe("المستودع 1");
+    expect(analysis.locationMap["00ME"]).toBe("مغازة المواد الكهربائية");
+  });
+
+  it("détecte les tableaux 2 et 3 dans une MÊME feuille", () => {
+    const ws = XLSX.utils.aoa_to_sheet([
+      ["الرمز", "الفئة"],
+      ["VR", "سيارة"],
+      [],
+      [],
+      ["الرمز", "المغازة"],
+      ["00P3", "المستودع 3"],
+    ]);
+    const wb: XLSX.WorkBook = {
+      SheetNames: [" annexes"],
+      Sheets: { " annexes": ws },
+    };
+    const tables = detectAllTables(wb.Sheets[" annexes"]);
+    expect(tables).toHaveLength(2);
+    const analysis = analyzeWorkbook(wb);
+    expect(Object.keys(analysis.categoryMap)).toContain("VR");
+    expect(Object.keys(analysis.locationMap)).toContain("00P3");
+  });
+
+  it("le code VR (سيارة) résout la catégorie des lignes du tableau 1", () => {
+    const wsCat = XLSX.utils.aoa_to_sheet([
+      ["الرمز", "الفئة"],
+      ["VR", "سيارة"],
+    ]);
+    const wsMain = XLSX.utils.aoa_to_sheet([
+      ["الرقم الفندى", "رمز الفئة", "فئة المحجوز", "نوع المحجوز"],
+      ["11", "VR", "سيارة", "Estafette"],
+    ]);
+    const wb: XLSX.WorkBook = {
+      SheetNames: ["main", "codes"],
+      Sheets: { main: wsMain, codes: wsCat },
+    };
+    const analysis = analyzeWorkbook(wb);
+    const table = detectTable(wb.Sheets.main)!;
+    const result = previewImport(table, {
+      categoryCodes: analysis.categoryMap,
+    });
+    expect(result.items[0].category).toBe("automobile");
   });
 });
 
