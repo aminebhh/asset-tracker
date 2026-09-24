@@ -115,6 +115,19 @@ const fr = {
   mapFieldBrand: "Marque",
   mapFieldModel: "Modèle",
   mapFieldColor: "Couleur",
+  scanTitle: "Scanner un bien",
+  scanSubtitle: "Visez le QR code collé sur le bien pour ouvrir sa fiche.",
+  scanStarting: "Activation de la caméra…",
+  scanClose: "Fermer le scanner",
+  scanErrorPermission: "Accès caméra refusé — autorisez la caméra dans les réglages.",
+  scanErrorCamera: "Caméra indisponible sur cet appareil.",
+  scanErrorTorch: "Lampe non disponible.",
+  scanCta: "Scanner",
+  pwaInstallCta: "Installer l'application",
+  pwaInstalled: "Application installée",
+  pwaIosHint: "Sur iPhone : partagez puis « Sur l'écran d'accueil ».",
+  pwaUpdateReady: "Une mise à jour est disponible",
+  pwaUpdateApply: "Recharger",
 
 
   // Fiche détaillée
@@ -596,6 +609,19 @@ const ar: Record<TranslationKey, string> = {
   mapFieldBrand: "الماركة",
   mapFieldModel: "الموديل",
   mapFieldColor: "اللون",
+  scanTitle: "مسح محجوز",
+  scanSubtitle: "وجّه الكاميرا نحو رمز QR الملصق على المحجوز لفتح بطاقته.",
+  scanStarting: "تشغيل الكاميرا…",
+  scanClose: "إغلاق الماسح",
+  scanErrorPermission: "تم رفض الوصول إلى الكاميرا — اسمح بها في الإعدادات.",
+  scanErrorCamera: "الكاميرا غير متوفرة على هذا الجهاز.",
+  scanErrorTorch: "المصباح غير متوفر.",
+  scanCta: "مسح",
+  pwaInstallCta: "تثبيت التطبيق",
+  pwaInstalled: "تم تثبيت التطبيق",
+  pwaIosHint: "على الآيفون: شارك ثم «إضافة إلى الشاشة الرئيسية».",
+  pwaUpdateReady: "تحديث متوفر",
+  pwaUpdateApply: "إعادة التحميل",
 
 
   // Fiche détaillée

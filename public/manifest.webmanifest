@@ -2,16 +2,56 @@
   "name": "Parc Municipal — Registre des biens saisis",
   "short_name": "Parc Municipal",
   "description": "Gestion des entrées, sorties et emplacements des biens saisis au parc municipal",
-  "start_url": "/",
+  "id": "/",
+  "start_url": "/?source=pwa",
+  "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
   "background_color": "#ffffff",
   "theme_color": "#0f2c5c",
+  "lang": "fr",
+  "dir": "auto",
+  "categories": ["business", "productivity", "government"],
   "icons": [
     {
-      "src": "/logo.png",
-      "sizes": "any",
+      "src": "/pwa-icon-192.png",
+      "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Scanner un bien (QR)",
+      "short_name": "Scanner",
+      "description": "Reconnaître un bien par son QR code",
+      "url": "/dashboard?scan=1",
+      "icons": [{ "src": "/pwa-icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Recherche des biens",
+      "short_name": "Recherche",
+      "url": "/dashboard",
+      "icons": [{ "src": "/pwa-icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Inventaire",
+      "short_name": "Inventaire",
+      "url": "/inventory",
+      "icons": [{ "src": "/pwa-icon-192.png", "sizes": "192x192" }]
     }
   ]
 }
