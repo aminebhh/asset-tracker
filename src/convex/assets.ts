@@ -445,6 +445,79 @@ export const getMovementsReport = query({
   },
 });
 
+/**
+ * Insertion en lot de biens importés depuis un fichier Excel (mapping
+ * client → schéma `items`). Réservée à l'ADMIN (403 si agent) et
+ * journalisée dans l'audit.
+ */
+export const insertBatch = mutation({
+  args: {
+    items: v.array(
+      v.object({
+        reference: v.string(),
+        label: v.string(),
+        category: v.union(
+          v.literal("automobile"),
+          v.literal("moto"),
+          v.literal("velo"),
+          v.literal("electromenager"),
+          v.literal("outil"),
+          v.literal("autre"),
+        ),
+        ownerName: v.string(),
+        plateNumber: v.optional(v.string()),
+        brand: v.optional(v.string()),
+        model: v.optional(v.string()),
+        color: v.optional(v.string()),
+        notes: v.optional(v.string()),
+        ownerPhone: v.optional(v.string()),
+        seizingAuthority: v.optional(v.string()),
+        seizurePvNumber: v.optional(v.string()),
+        enteredAt: v.number(), // timestamp ms
+      }),
+    ),
+  },
+  handler: async (ctx, { items }) => {
+    const user = await requireAdmin(ctx); // 403 si agent
+
+    if (items.length === 0) {
+      throw new Error("Aucun bien à importer");
+    }
+
+    // Garde-fou : une date d'entrée ne peut pas être dans le futur.
+    const now = Date.now();
+    for (const item of items) {
+      if (item.enteredAt > now) {
+        throw new Error(`Date d'entrée future refusée pour « ${item.label} »`);
+      }
+    }
+
+    const ids: Array<Id<"items">> = [];
+    for (const item of items) {
+      const itemId = await ctx.db.insert("items", {
+        ...item,
+        status: "en_stock",
+      });
+      ids.push(itemId);
+      await ctx.db.insert("movements", {
+        itemId,
+        type: "entree",
+        at: item.enteredAt,
+        note: "Import Excel",
+      });
+    }
+
+    await logAudit(ctx, {
+      user,
+      actionType: "import_excel",
+      entityType: "items",
+      details: `Import Excel de ${items.length} bien(s)`,
+      newData: { count: items.length, references: items.map((i) => i.reference) },
+    });
+    return { ok: true, inserted: ids.length };
+  },
+});
+
 /** Inventaire : biens actuellement en stock, éventuellement par catégorie, avec emplacement. */
 export const getInventory = query({
   args: {

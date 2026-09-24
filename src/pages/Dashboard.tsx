@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { AppHeader } from "@/components/AppHeader";
+import { ExcelImportButton } from "@/components/ExcelImportButton";
 import { useAuth } from "@/hooks/use-auth";
 import { usePrintStyles } from "@/hooks/use-print";
 import { useI18n } from "@/i18n/I18nContext";
@@ -367,13 +368,16 @@ export default function Dashboard() {
               {t("searchHint")}
             </p>
           </div>
-          <Button
-            className="gap-2 shadow-card"
-            onClick={() => setDialog({ kind: "entry" })}
-          >
-            <LogIn className="size-4" />
-            {t("newEntry")}
-          </Button>
+          <div className="flex items-center gap-2">
+            <ExcelImportButton />
+            <Button
+              className="gap-2 shadow-card"
+              onClick={() => setDialog({ kind: "entry" })}
+            >
+              <LogIn className="size-4" />
+              {t("newEntry")}
+            </Button>
+          </div>
         </div>
 
         {/* Stat tiles */}
