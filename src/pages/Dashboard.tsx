@@ -29,6 +29,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { AppHeader } from "@/components/AppHeader";
 import { ExcelImportButton } from "@/components/ExcelImportButton";
+import { ItemQrCode, QrDownloadButton } from "@/components/ItemQrCode";
 import { useAuth } from "@/hooks/use-auth";
 import { usePrintStyles } from "@/hooks/use-print";
 import { useI18n } from "@/i18n/I18nContext";
@@ -52,6 +53,7 @@ import {
   Pencil,
   Phone,
   Printer,
+  QrCode,
   Scale,
   Undo2,
   ScanSearch,
@@ -59,8 +61,9 @@ import {
   Trash2,
   User,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { parseQrPayload } from "@/lib/qr";
 
 type ItemDoc = {
   _id: Id<"items">;
@@ -178,6 +181,8 @@ export default function Dashboard() {
   const [category, setCategory] = useState<string>("all");
   const [selectedId, setSelectedId] = useState<Id<"items"> | null>(null);
   const [dialog, setDialog] = useState<DialogMode>({ kind: "none" });
+  const [qrInput, setQrInput] = useState("");
+  const [qrOpen, setQrOpen] = useState(false);
 
   const results = useQuery(api.assets.searchItems, {
     q: q.trim() || undefined,
@@ -336,6 +341,41 @@ export default function Dashboard() {
     }
   };
 
+  // Recherche par QR : colle/scanne le contenu, ouvre la fiche correspondante.
+  const handleQrSearch = () => {
+    const ref = parseQrPayload(qrInput);
+    if (!ref || !results) {
+      toast.error(t("qrNotFound"));
+      return;
+    }
+    const match = results.find(
+      (item) =>
+        item.reference.toLowerCase() === ref.toLowerCase() ||
+        (item.plateNumber ?? "").toLowerCase() === ref.toLowerCase(),
+    );
+    if (match) {
+      setSelectedId(match._id);
+      setQrOpen(false);
+      setQrInput("");
+    } else {
+      toast.error(t("qrNotFound"));
+    }
+  };
+
+  // Ouvre automatiquement la fiche si l'app est ouverte via un QR (?qr=REF)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const qr = params.get("qr");
+    if (qr) {
+      setQ(qr);
+      params.delete("qr");
+      const next =
+        window.location.pathname +
+        (params.toString() ? `?${params.toString()}` : "");
+      window.history.replaceState(null, "", next);
+    }
+  }, []);
+
   const foundLabel =
     results === undefined
       ? t("searching")
@@ -440,7 +480,39 @@ export default function Dashboard() {
                   ))}
                 </SelectContent>
               </Select>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-10 gap-2"
+                onClick={() => setQrOpen((v) => !v)}
+              >
+                <QrCode className="size-4" />
+                <span className="hidden sm:inline">{t("qrScanBtn")}</span>
+              </Button>
             </div>
+            {qrOpen && (
+              <div className="mt-3 flex flex-col gap-2 rounded-lg border bg-muted/40 p-3 md:flex-row">
+                <Input
+                  value={qrInput}
+                  onChange={(e) => setQrInput(e.target.value)}
+                  placeholder={t("qrScanPlaceholder")}
+                  className="h-9 flex-1"
+                  onKeyDown={(e) => e.key === "Enter" && handleQrSearch()}
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  className="gap-2"
+                  onClick={handleQrSearch}
+                >
+                  <ScanSearch className="size-4" />
+                  {t("qrSearchBtn")}
+                </Button>
+                <p className="text-xs text-muted-foreground md:hidden">
+                  {t("qrScanHint")}
+                </p>
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -468,13 +540,19 @@ export default function Dashboard() {
                 </p>
               </div>
             ) : (
+            <div className="max-h-[70vh] overflow-auto">
               <Table>
-                <TableHeader>
+                <TableHeader className="sticky top-0 z-10 bg-background">
                   <TableRow className="hover:bg-transparent">
                     <TableHead className="ps-6">{t("thReference")}</TableHead>
                     <TableHead>{t("thDesignation")}</TableHead>
-                    <TableHead className="hidden md:table-cell">{t("thOwner")}</TableHead>
-                    <TableHead className="hidden lg:table-cell">{t("thLocation")}</TableHead>
+                    <TableHead>{t("importColCategory")}</TableHead>
+                    <TableHead>{t("thPlate")}</TableHead>
+                    <TableHead>{t("thOwner")}</TableHead>
+                    <TableHead>{t("thAuthority")}</TableHead>
+                    <TableHead>{t("thPv")}</TableHead>
+                    <TableHead>{t("thEntryDate")}</TableHead>
+                    <TableHead>{t("thLocation")}</TableHead>
                     <TableHead className="pe-6 text-end">{t("thStatus")}</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -485,22 +563,36 @@ export default function Dashboard() {
                       onClick={() => setSelectedId(item._id)}
                       className="cursor-pointer"
                     >
-                      <TableCell className="ps-6 font-mono text-xs text-muted-foreground">
+                      <TableCell className="whitespace-nowrap ps-6 font-mono text-xs text-muted-foreground">
                         {item.reference}
                       </TableCell>
                       <TableCell>
-                        <p className="font-medium">{item.label}</p>
-                        {item.plateNumber && (
-                          <p className="text-xs text-muted-foreground">
-                            {item.plateNumber}
-                            {item.brand ? ` · ${item.brand}` : ""}
+                        <p className="max-w-48 truncate font-medium">{item.label}</p>
+                        {item.notes && (
+                          <p className="max-w-48 truncate text-xs text-muted-foreground">
+                            {item.notes}
                           </p>
                         )}
                       </TableCell>
-                      <TableCell className="hidden md:table-cell">
+                      <TableCell className="text-xs">
+                        {t(CATEGORY_KEYS[item.category])}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap font-mono text-xs">
+                        {item.plateNumber ?? "—"}
+                      </TableCell>
+                      <TableCell className="max-w-36 truncate text-sm">
                         {item.ownerName}
                       </TableCell>
-                      <TableCell className="hidden text-sm lg:table-cell">
+                      <TableCell className="max-w-36 truncate text-xs">
+                        {item.seizingAuthority ?? "—"}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-xs">
+                        {item.seizurePvNumber ?? "—"}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-xs">
+                        {formatDate(item.enteredAt)}
+                      </TableCell>
+                      <TableCell className="max-w-40 truncate text-sm">
                         {item.status === "en_stock"
                           ? item.locationLabel ?? "—"
                           : "—"}
@@ -515,6 +607,7 @@ export default function Dashboard() {
                   ))}
                 </TableBody>
               </Table>
+            </div>
             )}
           </CardContent>
         </Card>
@@ -561,7 +654,7 @@ export default function Dashboard() {
               </div>
             </div>
 
-            <div className="print-area space-y-6 px-6 py-6">
+            <div className="print-area space-y-5 px-6 py-6">
               <div className="hidden print:block">
                 <p className="text-sm font-bold">{t("assetCardTitle")}</p>
                 <p className="text-xs text-muted-foreground">
@@ -569,106 +662,124 @@ export default function Dashboard() {
                 </p>
               </div>
 
-              {/* Identity */}
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="rounded-xl border border-border/70 bg-card p-4 shadow-card">
-                  <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    <User className="size-3.5" /> {t("ownerCard")}
+              {/* Identité : référence + QR proéminent */}
+              <div className="flex items-start gap-5 rounded-xl border border-border/70 bg-card p-4 shadow-card">
+                <div className="shrink-0">
+                  <ItemQrCode reference={detail.item.reference} size={120} />
+                  <p className="mt-1 text-center font-mono text-[10px] text-muted-foreground">
+                    {detail.item.reference}
                   </p>
-                  <p className="mt-2 text-sm font-medium">{detail.item.ownerName}</p>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-lg font-semibold leading-tight">
+                    {detail.item.label}
+                  </p>
+                  <p className="mt-0.5 text-sm text-muted-foreground">
+                    {t(CATEGORY_KEYS[detail.item.category])}
+                    {detail.item.brand ? ` · ${detail.item.brand}` : ""}
+                    {detail.item.model ? ` · ${detail.item.model}` : ""}
+                    {detail.item.color ? ` · ${detail.item.color}` : ""}
+                  </p>
+                  <div className="mt-2 grid gap-x-4 gap-y-1 text-xs sm:grid-cols-2">
+                    <p>
+                      <span className="text-muted-foreground">{t("thReference")} :</span>{" "}
+                      <span className="font-mono font-medium">{detail.item.reference}</span>
+                    </p>
+                    <p>
+                      <span className="text-muted-foreground">{t("thPlate")} :</span>{" "}
+                      <span className="font-mono font-medium">{detail.item.plateNumber ?? "—"}</span>
+                    </p>
+                    <p>
+                      <span className="text-muted-foreground">{t("thStatus")} :</span>{" "}
+                      <span className="font-medium">{statusLabel(detail.item.status)}</span>
+                    </p>
+                    <p>
+                      <span className="text-muted-foreground">{t("thLocation")} :</span>{" "}
+                      <span className="font-medium">
+                        {detail.item.status === "en_stock"
+                          ? detail.location
+                            ? `${detail.location.code} — ${detail.location.label}`
+                            : t("notAssigned")
+                          : t("exitedNote")}
+                      </span>
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Champs détaillés */}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-xl border border-border/70 bg-card p-3 shadow-card">
+                  <p className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                    <User className="size-3" /> {t("ownerCard")}
+                  </p>
+                  <p className="mt-1 text-sm font-medium">{detail.item.ownerName}</p>
                   {detail.item.ownerPhone && (
-                    <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
                       <Phone className="size-3" /> {detail.item.ownerPhone}
                     </p>
                   )}
                 </div>
-                <div className="rounded-xl border border-border/70 bg-card p-4 shadow-card">
-                  <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    <Scale className="size-3.5" /> {t("seizureCard")}
+                <div className="rounded-xl border border-border/70 bg-card p-3 shadow-card">
+                  <p className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                    <Scale className="size-3" /> {t("seizureCard")}
                   </p>
-                  <p className="mt-2 text-sm font-medium">
+                  <p className="mt-1 text-sm font-medium">
                     {detail.item.seizingAuthority ?? t("notSpecified")}
                   </p>
                   {detail.item.seizurePvNumber && (
-                    <p className="mt-1 text-xs text-muted-foreground">
+                    <p className="mt-0.5 text-xs text-muted-foreground">
                       {t("fSeizurePv")} : {detail.item.seizurePvNumber}
                     </p>
                   )}
                 </div>
-                <div className="rounded-xl border border-border/70 bg-card p-4 shadow-card">
-                  <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    <MapPin className="size-3.5" /> {t("locationCard")}
+                <div className="rounded-xl border border-border/70 bg-card p-3 shadow-card">
+                  <p className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                    <ClipboardList className="size-3" /> {t("datesCard")}
                   </p>
-                  {detail.item.status === "en_stock" ? (
-                    <p className="mt-2 text-sm font-medium">
-                      {detail.location
-                        ? `${detail.location.code} — ${detail.location.label}`
-                        : t("notAssigned")}
+                  <div className="mt-1 space-y-0.5 text-xs">
+                    <p>
+                      <span className="text-muted-foreground">{t("entryDateLabel")} :</span>{" "}
+                      <span className="font-medium">{formatDate(detail.item.enteredAt)}</span>
                     </p>
-                  ) : (
-                    <p className="mt-2 text-sm text-muted-foreground">
-                      {t("exitedNote")}
-                    </p>
-                  )}
+                    {detail.item.exitedAt && (
+                      <p>
+                        <span className="text-muted-foreground">{t("exitDateLabel")} :</span>{" "}
+                        <span className="font-medium">{formatDate(detail.item.exitedAt)}</span>
+                      </p>
+                    )}
+                    {detail.item.exitReason && (
+                      <p>
+                        <span className="text-muted-foreground">{t("reasonLabel")} :</span>{" "}
+                        {t(REASON_KEYS[detail.item.exitReason])}
+                      </p>
+                    )}
+                    {detail.item.exitPvNumber && (
+                      <p>
+                        <span className="text-muted-foreground">{t("thPv")} :</span>{" "}
+                        {detail.item.exitPvNumber}
+                        {detail.item.exitReceiptNumber
+                          ? ` · ${t("thReceipt")} : ${detail.item.exitReceiptNumber}`
+                          : ""}
+                      </p>
+                    )}
+                  </div>
                 </div>
-                <div className="rounded-xl border border-border/70 bg-card p-4 shadow-card">
-                  <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    <Car className="size-3.5" /> {t("descCard")}
+                <div className="rounded-xl border border-border/70 bg-card p-3 shadow-card">
+                  <p className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                    <QrCode className="size-3" /> {t("qrCodeLabel")}
                   </p>
-                  <p className="mt-2 text-sm font-medium">
-                    {t(CATEGORY_KEYS[detail.item.category])}
+                  <p className="mt-1 break-all font-mono text-[10px] text-muted-foreground">
+                    {detail.item.reference}
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {[
-                      detail.item.brand,
-                      detail.item.model,
-                      detail.item.color,
-                      detail.item.plateNumber,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ") || "—"}
+                    {t("qrScanHint")}
                   </p>
-                </div>
-                <div className="rounded-xl border border-border/70 bg-card p-4 shadow-card">
-                  <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    <ClipboardList className="size-3.5" /> {t("datesCard")}
-                    {isAdmin && (
-                      <button
-                        type="button"
-                        className="no-print ms-auto rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                        title={t("editDates")}
-                        onClick={() => setDialog({ kind: "editDates", item: detail.item })}
-                      >
-                        <Pencil className="size-3.5" />
-                      </button>
-                    )}
-                  </p>
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    {t("entryDateLabel")} : {formatDate(detail.item.enteredAt)}
-                  </p>
-                  {detail.item.exitedAt && (
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {t("exitDateLabel")} : {formatDate(detail.item.exitedAt)}
-                    </p>
-                  )}
-                  {detail.item.exitReason && (
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {t("reasonLabel")} : {t(REASON_KEYS[detail.item.exitReason])}
-                    </p>
-                  )}
-                  {detail.item.exitPvNumber && (
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {t("thPv")} : {detail.item.exitPvNumber}
-                      {detail.item.exitReceiptNumber
-                        ? ` · ${t("thReceipt")} : ${detail.item.exitReceiptNumber}`
-                        : ""}
-                    </p>
-                  )}
                 </div>
               </div>
 
               {detail.item.notes && (
-                <div className="rounded-xl border border-border/70 bg-muted/50 p-4 text-sm text-muted-foreground">
+                <div className="rounded-xl border border-border/70 bg-muted/50 p-3 text-sm text-muted-foreground">
                   {detail.item.notes}
                 </div>
               )}
@@ -678,7 +789,7 @@ export default function Dashboard() {
               {/* Movements */}
               <div>
                 <p className="text-sm font-semibold">{t("history")}</p>
-                <div className="mt-4 space-y-4">
+                <div className="mt-3 space-y-3">
                   {detail.movements.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
                       {t("noMovements")}
@@ -713,6 +824,11 @@ export default function Dashboard() {
                     ))
                   )}
                 </div>
+              </div>
+
+              {/* Actions QR (écran uniquement) */}
+              <div className="no-print flex items-center gap-2">
+                <QrDownloadButton reference={detail.item.reference} />
               </div>
             </div>
 

@@ -86,6 +86,16 @@ const fr = {
   thOwner: "Propriétaire",
   thLocation: "Emplacement",
   thStatus: "Statut",
+  thAuthority: "Autorité de saisie",
+  qrCodeLabel: "QR code",
+  qrScanBtn: "Scanner / Importer un QR",
+  qrScanHint: "Scannez ou collez le contenu du QR (référence ou URL).",
+  qrScanPlaceholder: "Référence ou contenu du QR…",
+  qrSearchBtn: "Rechercher",
+  qrNotFound: "Aucun bien ne correspond à ce QR code.",
+  qrPrintSheet: "Planche de QR codes",
+  qrDownload: "Télécharger le QR",
+
 
   // Fiche détaillée
   ownerCard: "Propriétaire",
@@ -537,6 +547,16 @@ const ar: Record<TranslationKey, string> = {
   thOwner: "المالك",
   thLocation: "الموقع",
   thStatus: "الحالة",
+  thAuthority: "جهة الحجز",
+  qrCodeLabel: "رمز QR",
+  qrScanBtn: "مسح / استيراد رمز QR",
+  qrScanHint: "امسح أو الصق محتوى رمز QR (المرجع أو الرابط).",
+  qrScanPlaceholder: "المرجع أو محتوى QR…",
+  qrSearchBtn: "بحث",
+  qrNotFound: "لا يوجد محجوز مطابق لهذا الرمز.",
+  qrPrintSheet: "لوحة رموز QR",
+  qrDownload: "تنزيل رمز QR",
+
 
   // Fiche détaillée
   ownerCard: "المالك",
