@@ -167,6 +167,16 @@ export const deleteItem = mutation({
       .collect();
     for (const c of counts) await ctx.db.delete(c._id);
 
+    // Photos du bien : suppression du document + du fichier Storage
+    const photos = await ctx.db
+      .query("itemPhotos")
+      .withIndex("itemId", (p) => p.eq("itemId", itemId))
+      .collect();
+    for (const p of photos) {
+      await ctx.storage.delete(p.storageId);
+      await ctx.db.delete(p._id);
+    }
+
     await ctx.db.delete(itemId);
 
     await logAudit(ctx, {

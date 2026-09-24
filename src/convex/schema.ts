@@ -200,6 +200,15 @@ const schema = defineSchema(
       timestamp: v.number(),
     }).index("timestamp", ["timestamp"]),
 
+    // Photos des biens (max 4 par bien) — stockées dans Convex Storage
+    itemPhotos: defineTable({
+      itemId: v.id("items"),
+      storageId: v.id("_storage"),
+      order: v.number(), // 0..3
+      createdAt: v.optional(v.number()),
+      createdBy: v.optional(v.string()),
+    }).index("itemId", ["itemId"]),
+
     // Historique des entrées / sorties
     movements: defineTable({
       itemId: v.id("items"),

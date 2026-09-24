@@ -31,6 +31,10 @@ import { AppHeader } from "@/components/AppHeader";
 import { QrScanner } from "@/components/QrScanner";
 import { ExcelImportButton } from "@/components/ExcelImportButton";
 import { ItemQrCode, QrDownloadButton } from "@/components/ItemQrCode";
+import {
+  ItemPhotoPicker,
+  type LocalPhotoItem,
+} from "@/components/ItemPhotoPicker";
 import { useAuth } from "@/hooks/use-auth";
 import { usePrintStyles } from "@/hooks/use-print";
 import { useI18n } from "@/i18n/I18nContext";
@@ -47,6 +51,7 @@ import {
   ClipboardList,
   Gavel,
   Hash,
+  Image as ImageIcon,
   Keyboard,
   LogIn,
   LogOut,
@@ -187,6 +192,8 @@ export default function Dashboard() {
   const [qrOpen, setQrOpen] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
   const [scannedRef, setScannedRef] = useState<string | null>(null);
+  const [entryPhotos, setEntryPhotos] = useState<LocalPhotoItem[]>([]);
+  const [photoRefresh, setPhotoRefresh] = useState(0);
 
   const results = useQuery(api.assets.searchItems, {
     q: q.trim() || undefined,
@@ -225,6 +232,8 @@ export default function Dashboard() {
   const cancelExit = useMutation(api.assets.cancelExit);
   const deleteItem = useMutation(api.assets.deleteItem);
   const updateItemDates = useMutation(api.assets.updateItemDates);
+  const generateUploadUrl = useMutation(api.itemPhotos.generateUploadUrl);
+  const attachPhoto = useMutation(api.itemPhotos.attach);
   const bootstrap = useMutation(api.bootstrap.bootstrap);
   const claimAdmin = useMutation(api.users.claimAdmin);
 
@@ -254,6 +263,26 @@ export default function Dashboard() {
       minute: "2-digit",
     });
 
+  /** Upload des photos prises pendant la saisie, une fois le bien créé. */
+  const uploadEntryPhotos = async (itemId: Id<"items">, photos: LocalPhotoItem[]) => {
+    for (const photo of photos) {
+      try {
+        const uploadUrl = await generateUploadUrl();
+        const res = await fetch(uploadUrl, {
+          method: "POST",
+          headers: { "Content-Type": "image/jpeg" },
+          body: photo.file,
+        });
+        if (!res.ok) throw new Error("upload-failed");
+        const { storageId } = (await res.json()) as { storageId: string };
+        await attachPhoto({ itemId, storageId: storageId as Id<"_storage"> });
+      } catch {
+        toast.error(t("photoUploadFailed"));
+      }
+    }
+    setEntryPhotos([]);
+  };
+
   const handleEntry = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
@@ -278,6 +307,7 @@ export default function Dashboard() {
             : undefined,
       });
       toast.success(t("entrySuccess"));
+      await uploadEntryPhotos(id, entryPhotos);
       setDialog({ kind: "none" });
       setSelectedId(id);
     } catch (err) {
@@ -843,6 +873,20 @@ export default function Dashboard() {
                 </div>
               )}
 
+              {/* Photos du bien (max 4) — ajout possible après l'entrée */}
+              <div className="rounded-xl border border-border/70 bg-card p-3 shadow-card">
+                <p className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                  <ImageIcon className="size-3" /> {t("photosLabel")}
+                </p>
+                <div className="mt-2">
+                  <ItemPhotoPicker
+                    key={photoRefresh}
+                    itemId={detail.item._id}
+                    onChanged={() => setPhotoRefresh((n) => n + 1)}
+                  />
+                </div>
+              </div>
+
               <Separator />
 
               {/* Movements */}
@@ -1080,6 +1124,16 @@ export default function Dashboard() {
                     name="notes"
                     rows={2}
                     placeholder={t("fNotesPh")}
+                  />
+                </div>
+                <div className="space-y-2 sm:col-span-2">
+                  <Label>{t("photosLabel")}</Label>
+                  <ItemPhotoPicker
+                    localPhotos={entryPhotos}
+                    onLocalAdd={(p) => setEntryPhotos((prev) => [...prev, p])}
+                    onLocalRemove={(id) =>
+                      setEntryPhotos((prev) => prev.filter((p) => p.id !== id))
+                    }
                   />
                 </div>
               </CardContent>
