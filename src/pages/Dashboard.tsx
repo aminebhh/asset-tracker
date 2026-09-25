@@ -466,7 +466,7 @@ export default function Dashboard() {
     <div className="min-h-screen bg-background">
       <AppHeader />
 
-      <main className="mx-auto w-full max-w-6xl px-6 py-10">
+      <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
         {/* Page heading + stats */}
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div>
@@ -480,7 +480,7 @@ export default function Dashboard() {
               {t("searchHint")}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <ExcelImportButton />
             <Button
               className="gap-2 shadow-card"
@@ -638,11 +638,11 @@ export default function Dashboard() {
                   <TableRow className="hover:bg-transparent">
                     <TableHead className="ps-6">{t("thReference")}</TableHead>
                     <TableHead>{t("thDesignation")}</TableHead>
-                    <TableHead>{t("importColCategory")}</TableHead>
+                    <TableHead className="hidden md:table-cell">{t("importColCategory")}</TableHead>
                     <TableHead>{t("thPlate")}</TableHead>
                     <TableHead>{t("thOwner")}</TableHead>
-                    <TableHead>{t("thAuthority")}</TableHead>
-                    <TableHead>{t("thPv")}</TableHead>
+                    <TableHead className="hidden md:table-cell">{t("thAuthority")}</TableHead>
+                    <TableHead className="hidden md:table-cell">{t("thPv")}</TableHead>
                     <TableHead>{t("thEntryDate")}</TableHead>
                     <TableHead>{t("thLocation")}</TableHead>
                     <TableHead className="pe-6 text-end">{t("thStatus")}</TableHead>
@@ -666,7 +666,7 @@ export default function Dashboard() {
                           </p>
                         )}
                       </TableCell>
-                      <TableCell className="text-xs">
+                      <TableCell className="hidden text-xs md:table-cell">
                         {t(CATEGORY_KEYS[item.category])}
                       </TableCell>
                       <TableCell className="whitespace-nowrap font-mono text-xs">
@@ -675,10 +675,10 @@ export default function Dashboard() {
                       <TableCell className="max-w-36 truncate text-sm">
                         {item.ownerName}
                       </TableCell>
-                      <TableCell className="max-w-36 truncate text-xs">
+                      <TableCell className="hidden max-w-36 truncate text-xs md:table-cell">
                         {item.seizingAuthority ?? "—"}
                       </TableCell>
-                      <TableCell className="whitespace-nowrap text-xs">
+                      <TableCell className="hidden whitespace-nowrap text-xs md:table-cell">
                         {item.seizurePvNumber ?? "—"}
                       </TableCell>
                       <TableCell className="whitespace-nowrap text-xs">
@@ -1010,14 +1010,14 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* Entry dialog */}
+      {/* Entry dialog — scrollable et ajusté à l'écran sur mobile */}
       {dialog.kind === "entry" && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/25 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/25 p-3 backdrop-blur-[2px] sm:p-4"
           onClick={() => setDialog({ kind: "none" })}
         >
           <Card
-            className="w-full max-w-xl shadow-card-lg"
+            className="my-auto max-h-[92dvh] w-full max-w-xl overflow-y-auto shadow-card-lg"
             onClick={(e) => e.stopPropagation()}
           >
             <CardHeader>
@@ -1158,11 +1158,11 @@ export default function Dashboard() {
       {/* Exit dialog — date + n° PV + n° reçu obligatoires */}
       {dialog.kind === "exit" && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/25 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/25 p-3 backdrop-blur-[2px] sm:p-4"
           onClick={() => setDialog({ kind: "none" })}
         >
           <Card
-            className="w-full max-w-md shadow-card-lg"
+            className="my-auto max-h-[92dvh] w-full max-w-md overflow-y-auto shadow-card-lg"
             onClick={(e) => e.stopPropagation()}
           >
             <CardHeader>
@@ -1257,11 +1257,11 @@ export default function Dashboard() {
       {/* Re-enter dialog */}
       {dialog.kind === "reenter" && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/25 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/25 p-3 backdrop-blur-[2px] sm:p-4"
           onClick={() => setDialog({ kind: "none" })}
         >
           <Card
-            className="w-full max-w-md shadow-card-lg"
+            className="my-auto max-h-[92dvh] w-full max-w-md overflow-y-auto shadow-card-lg"
             onClick={(e) => e.stopPropagation()}
           >
             <CardHeader>
@@ -1321,11 +1321,11 @@ export default function Dashboard() {
       {/* Edit dates dialog — ADMIN uniquement */}
       {dialog.kind === "editDates" && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/25 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/25 p-3 backdrop-blur-[2px] sm:p-4"
           onClick={() => setDialog({ kind: "none" })}
         >
           <Card
-            className="w-full max-w-md shadow-card-lg"
+            className="my-auto max-h-[92dvh] w-full max-w-md overflow-y-auto shadow-card-lg"
             onClick={(e) => e.stopPropagation()}
           >
             <CardHeader>
