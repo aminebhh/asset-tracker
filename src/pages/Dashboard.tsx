@@ -636,11 +636,11 @@ export default function Dashboard() {
                   <TableRow className="hover:bg-transparent">
                     <TableHead className="ps-6">{t("thReference")}</TableHead>
                     <TableHead>{t("thDesignation")}</TableHead>
-                    <TableHead className="hidden md:table-cell">{t("importColCategory")}</TableHead>
+                    <TableHead>{t("importColCategory")}</TableHead>
                     <TableHead>{t("thPlate")}</TableHead>
                     <TableHead>{t("thOwner")}</TableHead>
-                    <TableHead className="hidden md:table-cell">{t("thAuthority")}</TableHead>
-                    <TableHead className="hidden md:table-cell">{t("thPv")}</TableHead>
+                    <TableHead>{t("thAuthority")}</TableHead>
+                    <TableHead>{t("thPv")}</TableHead>
                     <TableHead>{t("thEntryDate")}</TableHead>
                     <TableHead>{t("thLocation")}</TableHead>
                     <TableHead className="pe-6 text-end">{t("thStatus")}</TableHead>
@@ -657,32 +657,32 @@ export default function Dashboard() {
                         {item.reference}
                       </TableCell>
                       <TableCell>
-                        <p className="max-w-48 truncate font-medium">{item.label}</p>
+                        <p className="font-medium">{item.label}</p>
                         {item.notes && (
-                          <p className="max-w-48 truncate text-xs text-muted-foreground">
+                          <p className="text-xs text-muted-foreground">
                             {item.notes}
                           </p>
                         )}
                       </TableCell>
-                      <TableCell className="hidden text-xs md:table-cell">
+                      <TableCell className="text-xs">
                         {t(CATEGORY_KEYS[item.category])}
                       </TableCell>
                       <TableCell className="whitespace-nowrap font-mono text-xs">
                         {item.plateNumber ?? "—"}
                       </TableCell>
-                      <TableCell className="max-w-36 truncate text-sm">
+                      <TableCell className="text-sm">
                         {item.ownerName}
                       </TableCell>
-                      <TableCell className="hidden max-w-36 truncate text-xs md:table-cell">
+                      <TableCell className="text-xs">
                         {item.seizingAuthority ?? "—"}
                       </TableCell>
-                      <TableCell className="hidden whitespace-nowrap text-xs md:table-cell">
+                      <TableCell className="whitespace-nowrap text-xs">
                         {item.seizurePvNumber ?? "—"}
                       </TableCell>
                       <TableCell className="whitespace-nowrap text-xs">
                         {formatDate(item.enteredAt)}
                       </TableCell>
-                      <TableCell className="max-w-40 truncate text-sm">
+                      <TableCell className="text-sm">
                         {item.status === "en_stock"
                           ? item.locationLabel ?? "—"
                           : "—"}

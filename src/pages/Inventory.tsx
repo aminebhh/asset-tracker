@@ -206,7 +206,7 @@ export default function Inventory() {
                       <TableRow className="hover:bg-transparent">
                         <TableHead>{t("campaignRef")}</TableHead>
                         <TableHead>{t("thStatus")}</TableHead>
-                        <TableHead className="hidden md:table-cell">
+                        <TableHead>
                           {t("campaignOpenedBy")}
                         </TableHead>
                         <TableHead className="pe-6 text-end">{t("auditWhen")}</TableHead>
@@ -230,7 +230,7 @@ export default function Inventory() {
                                 : t("campaignClosed")}
                             </Badge>
                           </TableCell>
-                          <TableCell className="hidden text-sm md:table-cell">
+                          <TableCell className="text-sm">
                             {c.openedBy ?? "—"}
                           </TableCell>
                           <TableCell className="pe-6 text-end text-sm">
@@ -376,9 +376,9 @@ export default function Inventory() {
                       <TableRow className="hover:bg-transparent">
                         <TableHead className="ps-6">{t("thReference")}</TableHead>
                         <TableHead>{t("thDesignation")}</TableHead>
-                        <TableHead className="hidden md:table-cell">{t("thPlate")}</TableHead>
-                        <TableHead className="hidden md:table-cell">{t("thStatus")}</TableHead>
-                        <TableHead className="hidden lg:table-cell">{t("invCountedBy")}</TableHead>
+                        <TableHead>{t("thPlate")}</TableHead>
+                        <TableHead>{t("thStatus")}</TableHead>
+                        <TableHead>{t("invCountedBy")}</TableHead>
                         <TableHead className="pe-6 text-end">{t("invState")}</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -389,13 +389,13 @@ export default function Inventory() {
                             {c.reference}
                           </TableCell>
                           <TableCell className="font-medium">{c.label}</TableCell>
-                          <TableCell className="hidden font-mono text-xs md:table-cell">
+                          <TableCell className="font-mono text-xs">
                             {c.plateNumber ?? "—"}
                           </TableCell>
-                          <TableCell className="hidden text-sm md:table-cell">
+                          <TableCell className="text-sm">
                             {c.itemStatus ? t(STATUS_KEYS[c.itemStatus] ?? "inStock") : "—"}
                           </TableCell>
-                          <TableCell className="hidden text-sm text-muted-foreground lg:table-cell">
+                          <TableCell className="text-sm text-muted-foreground">
                             {c.countedBy ?? "—"}
                           </TableCell>
                           <TableCell className="pe-6 text-end">
@@ -495,7 +495,7 @@ export default function Inventory() {
                   <TableRow className="hover:bg-transparent">
                     <TableHead>{t("campaignRef")}</TableHead>
                     <TableHead>{t("thStatus")}</TableHead>
-                    <TableHead className="hidden md:table-cell">
+                    <TableHead>
                       {t("campaignOpenedBy")}
                     </TableHead>
                     <TableHead className="pe-6 text-end">{t("auditWhen")}</TableHead>
@@ -517,7 +517,7 @@ export default function Inventory() {
                           {c.status === "ouverte" ? t("campaignOpen") : t("campaignClosed")}
                         </Badge>
                       </TableCell>
-                      <TableCell className="hidden text-sm md:table-cell">
+                      <TableCell className="text-sm">
                         {c.openedBy ?? "—"}
                       </TableCell>
                       <TableCell className="pe-6 text-end text-sm">

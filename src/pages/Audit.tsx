@@ -88,8 +88,8 @@ export default function Audit() {
                     <TableRow className="hover:bg-transparent">
                       <TableHead className="ps-6">{t("auditWhen")}</TableHead>
                       <TableHead>{t("auditAction")}</TableHead>
-                      <TableHead className="hidden md:table-cell">{t("auditEntity")}</TableHead>
-                      <TableHead className="hidden md:table-cell">{t("auditUser")}</TableHead>
+                      <TableHead>{t("auditEntity")}</TableHead>
+                      <TableHead>{t("auditUser")}</TableHead>
                       <TableHead className="pe-6">{t("auditDetails")}</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -113,10 +113,10 @@ export default function Audit() {
                             {l.actionType}
                           </Badge>
                         </TableCell>
-                        <TableCell className="hidden font-mono text-xs text-muted-foreground md:table-cell">
+                        <TableCell className="font-mono text-xs text-muted-foreground">
                           {l.entityType}
                         </TableCell>
-                        <TableCell className="hidden text-sm md:table-cell">
+                        <TableCell className="text-sm">
                           {l.userName ?? "—"}
                         </TableCell>
                         <TableCell className="pe-6 text-sm text-muted-foreground">

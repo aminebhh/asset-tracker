@@ -6,6 +6,11 @@ import type { Id } from "./_generated/dataModel";
 
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
 
+/**
+ * NB : la recherche renvoie TOUS les biens correspondants (aucune limite)
+ * — le registre doit afficher l'intégralité des données saisies.
+ */
+
 /** Filtre côté serveur par référence / plaque / désignation / propriétaire. */
 function matches(item: Record<string, unknown>, q: string): boolean {
   const needle = norm(q);
@@ -64,7 +69,7 @@ export const searchItems = query({
       locations.map((l) => [l?._id, l ? `${l.code} — ${l.label}` : null]),
     );
 
-    return items.slice(0, 60).map((i) => ({
+    return items.map((i) => ({
       ...i,
       locationLabel: i.locationId ? locMap.get(i.locationId) ?? null : null,
     }));

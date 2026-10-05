@@ -437,9 +437,9 @@ export default function Auction() {
                             <TableRow className="hover:bg-transparent">
                               <TableHead className="ps-6">{t("thReference")}</TableHead>
                               <TableHead>{t("thDesignation")}</TableHead>
-                              <TableHead className="hidden md:table-cell">{t("category")}</TableHead>
-                              <TableHead className="hidden md:table-cell">{t("thPlate")}</TableHead>
-                              <TableHead className="hidden lg:table-cell">{t("thOwner")}</TableHead>
+                              <TableHead>{t("category")}</TableHead>
+                              <TableHead>{t("thPlate")}</TableHead>
+                              <TableHead>{t("thOwner")}</TableHead>
                               <TableHead className="pe-6 text-end">{t("thEntryDate")}</TableHead>
                             </TableRow>
                           </TableHeader>
@@ -450,13 +450,13 @@ export default function Auction() {
                                   {i.reference}
                                 </TableCell>
                                 <TableCell className="font-medium">{i.label}</TableCell>
-                                <TableCell className="hidden md:table-cell">
+                                <TableCell>
                                   {catLabel(i.category)}
                                 </TableCell>
-                                <TableCell className="hidden font-mono text-xs md:table-cell">
+                                <TableCell className="font-mono text-xs">
                                   {i.plateNumber ?? "—"}
                                 </TableCell>
-                                <TableCell className="hidden lg:table-cell">{i.ownerName}</TableCell>
+                                <TableCell>{i.ownerName}</TableCell>
                                 <TableCell className="pe-6 text-end text-sm">
                                   {fmtDate(i.enteredAt, lang)}
                                 </TableCell>
@@ -577,8 +577,8 @@ export default function Auction() {
                             <TableHead className="ps-6">{t("lot")}</TableHead>
                             <TableHead>{t("thItem")}</TableHead>
                             <TableHead>{t("startingPrice")}</TableHead>
-                            <TableHead className="hidden md:table-cell">{t("salePrice")}</TableHead>
-                            <TableHead className="hidden lg:table-cell">{t("bidderInfo")}</TableHead>
+                            <TableHead>{t("salePrice")}</TableHead>
+                            <TableHead>{t("bidderInfo")}</TableHead>
                             <TableHead className="pe-6 text-end">{t("outcome")}</TableHead>
                           </TableRow>
                         </TableHeader>
@@ -597,10 +597,10 @@ export default function Auction() {
                                 )}
                               </TableCell>
                               <TableCell className="text-sm">{fmtMoney(l.startingPrice)}</TableCell>
-                              <TableCell className="hidden text-sm md:table-cell">
+                              <TableCell className="text-sm">
                                 {l.salePrice != null ? fmtMoney(l.salePrice) : "—"}
                               </TableCell>
-                              <TableCell className="hidden text-sm lg:table-cell">
+                              <TableCell className="text-sm">
                                 {l.bidder ? (
                                   <div>
                                     <p className="font-medium">{l.bidder.fullName}</p>

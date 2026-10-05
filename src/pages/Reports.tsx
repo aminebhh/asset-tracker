@@ -348,22 +348,22 @@ export default function Reports() {
                               {t("thReference")}
                             </TableHead>
                             <TableHead>{t("thDesignation")}</TableHead>
-                            <TableHead className="hidden md:table-cell">
+                            <TableHead>
                               {t("category")}
                             </TableHead>
-                            <TableHead className="hidden md:table-cell">
+                            <TableHead>
                               {t("thPlate")}
                             </TableHead>
-                            <TableHead className="hidden lg:table-cell">
+                            <TableHead>
                               {t("thOwner")}
                             </TableHead>
-                            <TableHead className="hidden xl:table-cell">
+                            <TableHead>
                               {t("fSeizingAuthority")}
                             </TableHead>
-                            <TableHead className="hidden xl:table-cell">
+                            <TableHead>
                               {t("fSeizurePv")}
                             </TableHead>
-                            <TableHead className="hidden lg:table-cell">
+                            <TableHead>
                               {t("thLocation")}
                             </TableHead>
                             <TableHead className="pr-6 text-end">
@@ -385,22 +385,22 @@ export default function Reports() {
                                   </p>
                                 )}
                               </TableCell>
-                              <TableCell className="hidden md:table-cell">
+                              <TableCell>
                                 {catLabel(i.category)}
                               </TableCell>
-                              <TableCell className="hidden font-mono text-xs md:table-cell">
+                              <TableCell className="font-mono text-xs">
                                 {i.plateNumber ?? "—"}
                               </TableCell>
-                              <TableCell className="hidden text-sm lg:table-cell">
+                              <TableCell className="text-sm">
                                 {i.ownerName}
                               </TableCell>
-                              <TableCell className="hidden max-w-40 truncate text-sm xl:table-cell">
+                              <TableCell className="text-sm">
                                 {i.seizingAuthority ?? "—"}
                               </TableCell>
-                              <TableCell className="hidden font-mono text-xs xl:table-cell">
+                              <TableCell className="font-mono text-xs">
                                 {i.seizurePvNumber ?? "—"}
                               </TableCell>
-                              <TableCell className="hidden text-sm lg:table-cell">
+                              <TableCell className="text-sm">
                                 {locLabel(i.locationLabel)}
                               </TableCell>
                               <TableCell className="pr-6 text-end text-sm">
@@ -474,17 +474,17 @@ export default function Reports() {
                           <TableRow className="hover:bg-transparent">
                             <TableHead className="pl-6">{t("thDate")}</TableHead>
                             <TableHead>{t("thType")}</TableHead>
-                            <TableHead className="hidden md:table-cell">
+                            <TableHead>
                               {t("thReference")}
                             </TableHead>
                             <TableHead>{t("thItem")}</TableHead>
-                            <TableHead className="hidden md:table-cell">
+                            <TableHead>
                               {t("thPv")}
                             </TableHead>
-                            <TableHead className="hidden md:table-cell">
+                            <TableHead>
                               {t("thReceipt")}
                             </TableHead>
-                            <TableHead className="hidden lg:table-cell">
+                            <TableHead>
                               {t("thNote")}
                             </TableHead>
                           </TableRow>
@@ -507,7 +507,7 @@ export default function Reports() {
                                     : t("sortie")}
                                 </Badge>
                               </TableCell>
-                              <TableCell className="hidden font-mono text-xs text-muted-foreground md:table-cell">
+                              <TableCell className="font-mono text-xs text-muted-foreground">
                                 {m.itemReference}
                               </TableCell>
                               <TableCell>
@@ -518,13 +518,13 @@ export default function Reports() {
                                   </p>
                                 )}
                               </TableCell>
-                              <TableCell className="hidden font-mono text-xs md:table-cell">
+                              <TableCell className="font-mono text-xs">
                                 {m.pvNumber ?? "—"}
                               </TableCell>
-                              <TableCell className="hidden font-mono text-xs md:table-cell">
+                              <TableCell className="font-mono text-xs">
                                 {m.receiptNumber ?? "—"}
                               </TableCell>
-                              <TableCell className="hidden max-w-48 truncate text-sm text-muted-foreground lg:table-cell">
+                              <TableCell className="text-sm text-muted-foreground">
                                 {m.note ?? "—"}
                               </TableCell>
                             </TableRow>

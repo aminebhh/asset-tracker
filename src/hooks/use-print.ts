@@ -59,6 +59,9 @@ export function usePrintStyles() {
           border: 1px solid #cbd5e1 !important;
           padding: 3px 7px !important;
           vertical-align: top;
+          /* Toutes les colonnes tiennent sur la page : le contenu long
+             repasse à la ligne au lieu de déborder (écrase nowrap écran). */
+          white-space: normal !important;
         }
         body[data-printing="1"] .print-area tr { break-inside: avoid; }
         /* Zébrage discret des lignes paires */
