@@ -167,17 +167,21 @@ createRoot(document.getElementById("root")!).render(
                 <Route
                   path="/audit"
                   element={
-                    <RequirePermission feature="canAuction">
-                      <Audit />
-                    </RequirePermission>
+                    <RequireAuth>
+                      <RequirePermission feature="canAuction">
+                        <Audit />
+                      </RequirePermission>
+                    </RequireAuth>
                   }
                 />
                 <Route
                   path="/users"
                   element={
-                    <RequirePermission feature="canAuction">
-                      <Users />
-                    </RequirePermission>
+                    <RequireAuth>
+                      <RequirePermission feature="canAuction">
+                        <Users />
+                      </RequirePermission>
+                    </RequireAuth>
                   }
                 />
                 <Route path="*" element={<NotFound />} />

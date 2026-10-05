@@ -37,19 +37,6 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 
-type CountLine = {
-  _id: Id<"inventoryCounts">;
-  itemId: Id<"items">;
-  found?: boolean;
-  countedBy?: string;
-  countedAt?: number;
-  adjusted?: boolean;
-  reference: string;
-  label: string;
-  plateNumber?: string;
-  itemStatus?: string;
-};
-
 function fmtDateTime(ts: number, lang: string) {
   return new Date(ts).toLocaleString(lang === "ar" ? "ar-TN" : "fr-FR", {
     day: "2-digit",

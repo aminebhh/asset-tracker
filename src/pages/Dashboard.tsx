@@ -198,7 +198,6 @@ export default function Dashboard() {
   );
   const [entryPhotos, setEntryPhotos] = useState<LocalPhotoItem[]>([]);
   const [photoRefresh, setPhotoRefresh] = useState(0);
-  const [printedAt, setPrintedAt] = useState(() => Date.now());
 
   const results = useQuery(api.assets.searchItems, {
     q: q.trim() || undefined,
@@ -216,10 +215,9 @@ export default function Dashboard() {
 
   const convex = useConvex();
 
-  /** Ouvre la fiche d'un bien (horodatage pour la carte imprimable). */
+  /** Ouvre la fiche d'un bien. */
   const openDetail = (id: Id<"items">) => {
     setSelectedId(id);
-    setPrintedAt(Date.now());
   };
 
   /**

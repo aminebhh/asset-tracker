@@ -7,7 +7,8 @@ import type { Doc } from "../_generated/dataModel";
  * Provider identifiant + mot de passe pour le module Utilisateurs.
  * - Les comptes sont créés par l'ADMIN depuis la page /users (hash Scrypt stocké
  *   dans users.passwordHash) — pas d'auto-inscription.
- * - Le compte "admin" initial est semé par le seed (admin / admin).
+ * - Le compte "admin" initial est semé par le seed (mot de passe défini
+ *   dans seed.ts, ADMIN_PASSWORD).
  * - Un compte `disabled` ne peut pas se connecter.
  *
  * Le contexte authorize est un ActionCtx : accès base via ctx.runQuery.

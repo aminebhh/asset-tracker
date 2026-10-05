@@ -32,7 +32,6 @@ import { PrintHeader } from "@/components/PrintHeader";
 import { usePrintStyles } from "@/hooks/use-print";
 import { useAuth } from "@/hooks/use-auth";
 import { useI18n } from "@/i18n/I18nContext";
-import type { TranslationKey } from "@/i18n/translations";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { exportToXls } from "@/lib/export-xls";
@@ -44,11 +43,9 @@ import {
   FileText,
   Gavel,
   HandCoins,
-  Loader2,
   Plus,
   Printer,
   ShieldAlert,
-  UserRound,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -245,15 +242,6 @@ export default function Auction() {
       outil: t("catOutil"),
       autre: t("catAutre"),
     })[c ?? "autre"];
-
-  const lotStatusLabel = (s: LotStatus) =>
-    s === "adjuge"
-      ? t("adjuged")
-      : s === "invendu"
-        ? t("unsold")
-        : s === "retire"
-          ? t("withdrawn")
-          : t("entree");
 
   const lotBadge = (s: LotStatus) => {
     if (s === "adjuge")
