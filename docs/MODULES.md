@@ -13,7 +13,7 @@ Documentation des livrables : architecture UI/UX par rôle, modèle de données 
 | Recherche d'un bien | `/dashboard` | ✓ consultation, saisie entrée/sortie | ✓ + bouton **Supprimer** |
 | États & impressions | `/reports` | ✓ impression + export Excel | ✓ |
 | Vente aux enchères (البتة) | `/auction` | ✓ lecture seule (badge « Lecture seule » affiché) | ✓ créer sessions, valider éligibilité, saisir résultats, paiement, bon de sortie |
-| Inventaire parc (الإحصاء) | `/inventory` | ✓ lecture + **comptage physique** (présent/absent) | ✓ lancer campagne, clôturer, ajuster les écarts |
+| Inventaire fourrière (الإحصاء) | `/inventory` | ✓ lecture + **comptage physique** (présent/absent) | ✓ lancer campagne, clôturer, ajuster les écarts |
 | Journal d'audit | `/audit` | ✗ route visible mais accès refusé (403 côté API) | ✓ |
 
 ### Règles d'affichage appliquées

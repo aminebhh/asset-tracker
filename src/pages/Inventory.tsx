@@ -124,7 +124,7 @@ export default function Inventory() {
   const handleExport = () => {
     if (!filtered.length) return;
     exportToXls({
-      filename: `etat-inventaire-${shownCampaign?.reference ?? "parc"}`,
+      filename: `etat-inventaire-${shownCampaign?.reference ?? "fourriere"}`,
       sheetName: t("xlsInventoryName"),
       title: `${t("printHeaderInventory")} — ${shownCampaign?.reference ?? ""}`,
       lang,

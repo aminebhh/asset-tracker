@@ -14,7 +14,7 @@ function baseUrl(): string {
   if (typeof window !== "undefined") {
     return window.location.origin + window.location.pathname;
   }
-  return "https://parc.local/";
+  return "https://fourriere.local/";
 }
 
 export function qrPayload(reference: string): string {

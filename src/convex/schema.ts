@@ -73,7 +73,7 @@ const schema = defineSchema(
       createdBy: v.optional(v.string()), // username de l'admin créateur
     }).index("email", ["email"]).index("username", ["username"]), // index for the email. do not remove or modify
 
-    // Emplacements physiques du parc municipal
+    // Emplacements physiques de la fourrière municipale (مستودع الحجز)
     locations: defineTable({
       code: v.string(),
       label: v.string(),

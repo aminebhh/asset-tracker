@@ -53,7 +53,7 @@ export const openCampaign = mutation({
       openedBy: user.name ?? user.email ?? undefined,
     });
 
-    // Snapshot : tous les biens attendus physiquement au parc
+    // Snapshot : tous les biens saisis attendus physiquement à la fourrière
     const items = await ctx.db.query("items").collect();
     const expected = items.filter(
       (i) => i.status === "en_stock" || i.status === "eligible_vente",

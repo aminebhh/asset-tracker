@@ -2,7 +2,7 @@ export type Lang = "fr" | "ar";
 
 const fr = {
   // Commun
-  appName: "Parc Municipal",
+  appName: "Fourrière Municipale",
   tagline: "Registre des biens saisis",
   admin: "Admin",
   logout: "Déconnexion",
@@ -33,7 +33,7 @@ const fr = {
   receiptShort: "Reçu",
 
   // Recherche / tableau de bord
-  registry: "Registre du parc municipal",
+  registry: "Registre de la fourrière municipale (مستودع الحجز)",
   searchTitle: "Rechercher un bien",
   searchHint: "Par référence, plaque, désignation ou propriétaire.",
   newEntry: "Nouvelle entrée",
@@ -137,7 +137,7 @@ const fr = {
   descCard: "Description",
   datesCard: "Dates clés",
   notAssigned: "Non assigné",
-  exitedNote: "Bien sorti du parc",
+  exitedNote: "Bien saisi sorti de la fourrière",
   entryDateLabel: "Entrée",
   exitDateLabel: "Sortie",
   reasonLabel: "Motif",
@@ -145,7 +145,7 @@ const fr = {
   noMovements: "Aucun mouvement enregistré.",
 
   // Formulaire d'entrée
-  entryTitle: "Nouvelle entrée au parc",
+  entryTitle: "Nouvelle entrée à la fourrière",
   entryDesc: "La référence est attribuée automatiquement.",
   fLabel: "Désignation du bien",
   fLabelPh: "Ex : Renault Clio grise, tondeuse Stihl…",
@@ -186,11 +186,11 @@ const fr = {
   photoUploadFailed: "Échec de l'ajout de la photo.",
   photoRemoveFailed: "Échec de la suppression de la photo.",
   saveEntry: "Enregistrer l'entrée",
-  entrySuccess: "Bien enregistré — entrée au parc confirmée",
+  entrySuccess: "Bien saisi enregistré — entrée à la fourrière confirmée",
   errorGeneric: "Erreur lors de l'enregistrement",
 
   // Formulaire de sortie (date + PV + reçu obligatoires)
-  exitTitle: "Sortie du parc",
+  exitTitle: "Sortie de la fourrière",
   exitReason: "Motif de sortie",
   exitDate: "Date de sortie",
   pvNumber: "N° de procès-verbal",
@@ -205,11 +205,11 @@ const fr = {
   exitError: "Erreur lors de la sortie",
 
   // Ré-entrée
-  reenterTitle: "Ré-entrée au parc",
+  reenterTitle: "Ré-entrée à la fourrière",
   newLocation: "Nouvel emplacement",
   confirmReenter: "Confirmer la ré-entrée",
-  reenterBtn: "Ré-entrer au parc",
-  reenterSuccess: "Ré-entrée au parc enregistrée",
+  reenterBtn: "Ré-entrer à la fourrière",
+  reenterSuccess: "Ré-entrée à la fourrière enregistrée",
   reenterError: "Erreur lors de la ré-entrée",
 
   // États & inventaire
@@ -219,7 +219,7 @@ const fr = {
   tabStock: "État du stock",
   tabMovements: "Mouvements entrée / sortie",
   invTitle: "Inventaire actuel",
-  invDesc: "Biens actuellement en stock au parc municipal",
+  invDesc: "Biens saisis actuellement en stock à la fourrière municipale",
   print: "Imprimer",
   exportXls: "Exporter en Excel",
   thEntryDate: "Date d'entrée",
@@ -244,10 +244,10 @@ const fr = {
   xlsMovementsName: "Mouvements",
 
   // Landing
-  heroBadge: "Registre officiel du parc municipal",
+  heroBadge: "Registre officiel de la fourrière municipale",
   heroTitle: "Chaque bien saisi, suivi de l'entrée à la sortie",
   heroSub:
-    "Le registre numérique du parc municipal : enregistrez les entrées, tracez les sorties, localisez les véhicules et objets saisis — et retrouvez n'importe quel bien en quelques secondes.",
+    "Le registre numérique de la fourrière municipale : enregistrez les entrées, tracez les sorties, localisez les véhicules et objets saisis — et retrouvez n'importe quel bien saisi en quelques secondes.",
   ctaOpen: "Ouvrir l'application",
   ctaRegister: "Accéder au registre",
   ctaSearch: "Rechercher un bien",
@@ -256,7 +256,7 @@ const fr = {
   navTrust: "Traçabilité",
   featEntryTitle: "Entrées",
   featEntryText:
-    "Enregistrez chaque bien saisi dès son arrivée au parc : référence, propriétaire, catégorie, état.",
+    "Enregistrez chaque bien saisi dès son arrivée à la fourrière : référence, propriétaire, catégorie, état.",
   featExitTitle: "Sorties contrôlées",
   featExitText:
     "Chaque sortie exige une date, un n° de procès-verbal et un n° de reçu — aucune sortie sans pièce justificative.",
@@ -267,7 +267,7 @@ const fr = {
   featInventoryText:
     "État du stock à tout moment, impressions officielles et export Excel des inventaires et mouvements.",
   flowTitle: "Un flux simple, pensé pour le guichet",
-  flow1Title: "Entrée au parc",
+  flow1Title: "Entrée à la fourrière",
   flow1Text:
     "L'agent crée la fiche : référence automatique (BS-2026-0001), propriétaire, catégorie, emplacement.",
   flow2Title: "Stockage & suivi",
@@ -287,7 +287,7 @@ const fr = {
     "Le registre est réservé aux agents autorisés de la régie municipale.",
   ctaTitle: "Prêt à ouvrir le registre ?",
   ctaSub:
-    "Connectez-vous avec votre compte agent pour consulter et mettre à jour les biens du parc.",
+    "Connectez-vous avec votre compte agent pour consulter et mettre à jour les biens saisis de la fourrière.",
   footerVersion: "Version 2 · Entrées / Sorties / États",
   mainScreen: "Écran principal",
   featuresTitle: "Tout le cycle de vie d'un bien saisi",
@@ -378,8 +378,8 @@ const fr = {
   readonlyNotice: "Lecture seule : saisie réservée à l'administrateur.",
 
   // ===== Inventaire (الإحصاء) =====
-  navInventory: "Inventaire parc",
-  inventoryTitle: "Inventaire du parc (الإحصاء)",
+  navInventory: "Inventaire fourrière",
+  inventoryTitle: "Inventaire de la fourrière (الإحصاء)",
   inventorySub:
     "Recensement physique et rapprochement avec le registre : détection des écarts.",
   openCampaign: "Lancer une campagne",
@@ -403,7 +403,7 @@ const fr = {
   inventoryDone: "Comptage complet — en attente de clôture",
   noCampaign: "Aucune campagne en cours",
   noCampaignDesc:
-    "Lancez une campagne pour recenser physiquement les biens du parc.",
+    "Lancez une campagne pour recenser physiquement les biens saisis de la fourrière.",
 
   // ===== Audit & RBAC =====
   navAudit: "Journal d'audit",
@@ -423,17 +423,17 @@ const fr = {
   deleteFailed: "Suppression refusée",
   forbiddenTitle: "Accès réservé à l'administrateur",
   forbiddenText:
-    "Le journal d'audit est consultable uniquement par le superviseur du parc municipal.",
+    "Le journal d'audit est consultable uniquement par le superviseur de la fourrière municipale.",
   accessDeniedTitle: "Accès non autorisé",
   accessDeniedText:
-    "Votre compte ne dispose pas de la permission pour cette fonctionnalité. Contactez l'administrateur du parc municipal.",
+    "Votre compte ne dispose pas de la permission pour cette fonctionnalité. Contactez l'administrateur de la fourrière municipale.",
   editDates: "Modifier les dates",
   editDatesTitle: "Modifier les dates d'entrée / sortie",
   editDatesHint:
     "Réservé à l'administrateur. La modification est journalisée dans l'audit. La sortie doit suivre l'entrée ; aucune date future.",
   datesUpdated: "Dates mises à jour",
   save: "Enregistrer",
-  assetCardTitle: "Carte du bien — Registre du parc municipal",
+  assetCardTitle: "Carte du bien saisi — Registre de la fourrière municipale",
 
   // ===== Module Utilisateurs (admin) =====
   navUsers: "Utilisateurs & accès",
@@ -442,7 +442,7 @@ const fr = {
     "Créez les comptes agents, définissez les accès par fonctionnalité et gérez les mots de passe.",
   usersForbiddenTitle: "Accès réservé à l'administrateur",
   usersForbiddenText:
-    "Seul l'administrateur du parc peut gérer les comptes et les permissions.",
+    "Seul l'administrateur de la fourrière peut gérer les comptes et les permissions.",
   thUsername: "Identifiant",
   thName: "Nom",
   thRole: "Rôle",
@@ -484,8 +484,8 @@ const fr = {
   you: "vous",
   adminBadge: "Admin",
   agentBadge: "Agent",
-  loginSubtitle: "Espace réservé aux agents et administrateurs du parc",
-  printHeaderInventory: "État d'inventaire du parc",
+  loginSubtitle: "Espace réservé aux agents et administrateurs de la fourrière",
+  printHeaderInventory: "État d'inventaire de la fourrière",
   xlsInventoryName: "Inventaire",
   invState: "État",
   invCountedBy: "Compté par",
@@ -507,7 +507,7 @@ export type TranslationKey = keyof typeof fr;
 
 const ar: Record<TranslationKey, string> = {
   // Commun
-  appName: "ساحة البلدية",
+  appName: "مستودع الحجز البلدي",
   tagline: "سجل المحجوزات المضبوطة",
   admin: "مدير",
   logout: "تسجيل الخروج",
@@ -531,15 +531,15 @@ const ar: Record<TranslationKey, string> = {
   catOutil: "أداة",
   catAutre: "أخرى",
   reasonRestitution: "إرجاع إلى المالك",
-  reasonEnlevement: "إزالة (ساحة السحب)",
+  reasonEnlevement: "إزالة (ساحة المنقولة)",
   reasonTransfert: "تحويل (العدالة / خدمة أخرى)",
   reasonAutre: "سبب آخر",
   pvShort: "محضر",
   receiptShort: "وصل",
 
   // Recherche / tableau de bord
-  registry: "سجل ساحة البلدية",
-  searchTitle: "البحث عن محجوزة",
+  registry: "سجل مستودع الحجز البلدي",
+  searchTitle: "البحث عن محجوز",
   searchHint: "حسب المرجع أو رقم اللوحة أو التسمية أو المالك.",
   newEntry: "إدخال جديد",
   importExcel: "استيراد Excel",
@@ -580,7 +580,7 @@ const ar: Record<TranslationKey, string> = {
   statVehicles: "سيارات ودراجات نارية",
   searchPlaceholder: "BS-2026-0007، 234 TU 2019، رينو كليو، بن صالح…",
   searching: "جارٍ البحث…",
-  foundOne: "محجوزة مرصودة",
+  foundOne: "محجوز مرصود",
   foundMany: "محجوزات مرصودة",
   tableHint: "انقر على صف لفتح بطاقة المحجوزات.",
   noResultsTitle: "لا توجد نتائج",
@@ -640,7 +640,7 @@ const ar: Record<TranslationKey, string> = {
   descCard: "الوصف",
   datesCard: "التواريخ المهمة",
   notAssigned: "غير محدد",
-  exitedNote: "المحجوزات خارج الساحة",
+  exitedNote: "المحجوز خارج المستودع",
   entryDateLabel: "الإدخال",
   exitDateLabel: "الخروج",
   reasonLabel: "السبب",
@@ -648,7 +648,7 @@ const ar: Record<TranslationKey, string> = {
   noMovements: "لا توجد حركات مسجلة.",
 
   // Formulaire d'entrée
-  entryTitle: "إدخال جديد إلى الساحة",
+  entryTitle: "إدخال جديد إلى المستودع",
   entryDesc: "يُخصَّص المرجع تلقائياً.",
   fLabel: "تسمية المحجوزات",
   fLabelPh: "مثال: رينو كليو رمادية، جزازة ستيل…",
@@ -685,15 +685,15 @@ const ar: Record<TranslationKey, string> = {
   photoPickGallery: "من المعرض",
   photoRemove: "حذف الصورة",
   photoCount: "{n}/{max} صور",
-  photoMaxReached: "الحد الأقصى 4 صور لكل محجوزة.",
+  photoMaxReached: "الحد الأقصى 4 صور لكل محجوز.",
   photoUploadFailed: "فشل إضافة الصورة.",
   photoRemoveFailed: "فشل حذف الصورة.",
   saveEntry: "حفظ الإدخال",
-  entrySuccess: "تم تسجيل المحجوزات — تأكيد الإدخال إلى الساحة",
+  entrySuccess: "تم تسجيل المحجوز — تأكيد الإدخال إلى المستودع",
   errorGeneric: "خطأ أثناء التسجيل",
 
   // Formulaire de sortie
-  exitTitle: "خروج من الساحة",
+  exitTitle: "خروج من المستودع",
   exitReason: "سبب الخروج",
   exitDate: "تاريخ الخروج",
   pvNumber: "رقم محضر الضبط",
@@ -708,10 +708,10 @@ const ar: Record<TranslationKey, string> = {
   exitError: "خطأ أثناء تسجيل الخروج",
 
   // Ré-entrée
-  reenterTitle: "إعادة الإدخال إلى الساحة",
+  reenterTitle: "إعادة الإدخال إلى المستودع",
   newLocation: "موقع جديد",
   confirmReenter: "تأكيد الإعادة",
-  reenterBtn: "إعادة الإدخال إلى الساحة",
+  reenterBtn: "إعادة الإدخال إلى المستودع",
   reenterSuccess: "تم تسجيل إعادة الإدخال",
   reenterError: "خطأ أثناء إعادة الإدخال",
 
@@ -721,7 +721,7 @@ const ar: Record<TranslationKey, string> = {
   tabStock: "حالة المخزون",
   tabMovements: "حركات الإدخال / الخروج",
   invTitle: "الجرد الحالي",
-  invDesc: "المحجوزات الموجودة حالياً في مخزن ساحة البلدية",
+  invDesc: "المحجوزات الموجودة حالياً في مستودع الحجز البلدي",
   print: "طباعة",
   exportXls: "تصدير إلى Excel",
   thEntryDate: "تاريخ الإدخال",
@@ -746,10 +746,10 @@ const ar: Record<TranslationKey, string> = {
   xlsMovementsName: "الحركات",
 
   // Landing
-  heroBadge: "السجل الرسمي لساحة البلدية",
+  heroBadge: "السجل الرسمي لمستودع الحجز البلدي",
   heroTitle: "كل المحجوزات المضبوطة، من الإدخال إلى الخروج",
   heroSub:
-    "السجل الرقمي لساحة البلدية: سجّل الإدخالات، تتبّع المخارج، حدّد موقع المركبات والأغراض المضبوطة — واعثر على أي محجوزة في ثوانٍ.",
+    "السجل الرقمي لمستودع الحجز البلدي: سجّل الإدخالات، تتبّع المخارج، حدّد موقع المركبات والأغراض المضبوطة — واعثر على أي محجوز في ثوانٍ.",
   ctaOpen: "فتح التطبيق",
   ctaRegister: "الدخول إلى السجل",
   ctaSearch: "البحث عن محجوزات",
@@ -758,18 +758,18 @@ const ar: Record<TranslationKey, string> = {
   navTrust: "التتبع",
   featEntryTitle: "الإدخالات",
   featEntryText:
-    "سجّل كل محجوزة مضبوطة فور وصولها إلى الساحة: المرجع، المالك، الفئة، الحالة.",
+    "سجّل كل محجوز مضبوط فور وصوله إلى المستودع: المرجع، المالك، الفئة، الحالة.",
   featExitTitle: "مخارج مراقَبة",
   featExitText:
     "كل خروج يتطلب تاريخاً ورقم محضر ضبط ورقم وصل — لا خروج بدون مستند ثبوتي.",
   featLocationTitle: "المواقع",
   featLocationText:
-    "مناطق وممرات وخزائن: اعرف دائماً مكان تواجد أي محجوزة مخزّنة.",
+    "مناطق وممرات وخزائن: اعرف دائماً مكان تواجد أي محجوز مخزَّن.",
   featInventoryTitle: "الجرد والتصدير",
   featInventoryText:
     "حالة المخزون في أي وقت، طباعات رسمية وتصدير إلى Excel للجرد والحركات.",
   flowTitle: "مسار بسيط، مصمم للشباك",
-  flow1Title: "الإدخال إلى الساحة",
+  flow1Title: "الإدخال إلى المستودع",
   flow1Text:
     "ينشئ العامل البطاقة: مرجع تلقائي (BS-2026-0001)، المالك، الفئة، الموقع.",
   flow2Title: "التخزين والمتابعة",
@@ -789,7 +789,7 @@ const ar: Record<TranslationKey, string> = {
     "السجل محفوظ للعاملين المصرح لهم في إدارة البلدية.",
   ctaTitle: "هل أنت مستعد لفتح السجل؟",
   ctaSub:
-    "سجّل الدخول بحساب العامل للاطلاع على محجوزات الساحة وتحديثها.",
+    "سجّل الدخول بحساب العامل للاطلاع على محجوزات المستودع وتحديثها.",
   footerVersion: "الإصدار 2 · إدخال / خروج / تقارير",
   mainScreen: "الشاشة الرئيسية",
   featuresTitle: "دورة حياة المحجوزات المضبوطة كاملة",
@@ -813,12 +813,12 @@ const ar: Record<TranslationKey, string> = {
   // ===== Enchères (البتة) =====
   navAuction: "المزاد العلني",
   auctionTitle: "البيع بالمزاد (البتة)",
-  auctionSub: "اختيار المحجوزات المؤهلة، جلسات البيع، التبتيت والخروج من الساحة.",
+  auctionSub: "اختيار المحجوزات المؤهلة، جلسات البيع، التبتيت والخروج من المستودع.",
   auctionEligible: "مؤهلة للبيع",
   auctionSold: "مباع بالتبتيت",
   tabCandidates: "المحجوزات المؤهلة",
   tabSessions: "جلسات البيع",
-  candidatesDesc: "محجوزات في الساحة تجاوزت المدة القانونية للحجز (أكثر من 90 يوماً).",
+  candidatesDesc: "محجوزات في المستودع تجاوزت المدة القانونية للحجز (أكثر من 90 يوماً).",
   daysInPark: "يوماً من الحجز",
   approveSale: "تصديق الأهلية",
   approveSuccess: "أُعلنت المحجوزات مؤهلة للبيع",
@@ -843,12 +843,12 @@ const ar: Record<TranslationKey, string> = {
   startingPrice: "السعر الابتدائي",
   salePrice: "سعر التبتيت",
   addLot: "إضافة قسط",
-  addLotDesc: "اختر محجوزة مؤهلة وسعرها الابتدائي",
+  addLotDesc: "اختر محجوزاً مؤهلاً وسعره الابتدائي",
   lotAdded: "أُضيف القسط إلى الجلسة",
   removeLot: "إزالة",
   lotRemoved: "أُزيل القسط",
   noEligibleItems: "لا توجد محجوزات مؤهلة متاحة.",
-  selectItem: "اختر محجوزة…",
+  selectItem: "اختر محجوزاً…",
   recordResult: "تسجيل النتيجة",
   outcome: "النتيجة",
   outcomeAdjuge: "مُبتّت / Adjugé",
@@ -870,7 +870,7 @@ const ar: Record<TranslationKey, string> = {
   released: "سُلِّمت المحجوزات — الحالة «مباع بالتبتيت»",
   printPv: "محضر التبتيت",
   pvAdjudicationTitle: "محضر التبتيت",
-  releaseSlipTitle: "وصل الخروج من الساحة",
+  releaseSlipTitle: "وصل الخروج من المستودع",
   releaseSlip: "وصل الخروج",
   bidderLabel: "المبتّت له",
   priceLabel: "المبلغ",
@@ -878,8 +878,8 @@ const ar: Record<TranslationKey, string> = {
   readonlyNotice: "للقراءة فقط: التسجيل محفوظ للمدير.",
 
   // ===== Inventaire (الإحصاء) =====
-  navInventory: "جرد الساحة",
-  inventoryTitle: "جرد الساحة (الإحصاء)",
+  navInventory: "جرد المستودع",
+  inventoryTitle: "جرد المستودع (الإحصاء)",
   inventorySub: "الإحصاء المادي ومطابقة السجل: كشف الفوارق.",
   openCampaign: "إطلاق حملة جرد",
   campaignOpen: "حملة مفتوحة",
@@ -900,7 +900,7 @@ const ar: Record<TranslationKey, string> = {
   campaignClosedDone: "أُغلقت الحملة — صُدّقت الفوارق",
   inventoryDone: "العد مكتملاً — في انتظار الإغلاق",
   noCampaign: "لا توجد حملة جارية",
-  noCampaignDesc: "أطلق حملة لإحصاء محجوزات الساحة مادياً.",
+  noCampaignDesc: "أطلق حملة لإحصاء محجوزات المستودع مادياً.",
 
   // ===== Audit & RBAC =====
   navAudit: "سجل التدقيق",
@@ -918,17 +918,17 @@ const ar: Record<TranslationKey, string> = {
   deleted: "تم الحذف",
   deleteFailed: "رُفض الحذف",
   forbiddenTitle: "الدخول محفوظ للمدير",
-  forbiddenText: "سجل التدقيق متاح فقط لمشرف ساحة البلدية.",
+  forbiddenText: "سجل التدقيق متاح فقط لمشرف مستودع الحجز البلدي.",
   accessDeniedTitle: "وصول غير مصرّح به",
   accessDeniedText:
-    "حسابك لا يملك صلاحية الوصول لهذه الوظيفة. تواصل مع مدير ساحة البلدية.",
+    "حسابك لا يملك صلاحية الوصول لهذه الوظيفة. تواصل مع مدير مستودع الحجز البلدي.",
   editDates: "تعديل التواريخ",
   editDatesTitle: "تعديل تواريخ الدخول / الخروج",
   editDatesHint:
     "محفوظ للمدير. يُسجَّل التعديل في سجل التدقيق. يجب أن يلي الخروج الدخول؛ لا تواريخ مستقبلية.",
   datesUpdated: "تم تحديث التواريخ",
   save: "حفظ",
-  assetCardTitle: "بطاقة المحجوزات — سجل ساحة البلدية",
+  assetCardTitle: "بطاقة المحجوز — سجل مستودع الحجز البلدي",
 
   // ===== Module Utilisateurs (admin) =====
   navUsers: "المستخدمون والصلاحيات",
@@ -937,7 +937,7 @@ const ar: Record<TranslationKey, string> = {
     "أنشئ حسابات العمال، حدّد صلاحيات كل وظيفة، وأدر كلمات المرور.",
   usersForbiddenTitle: "الدخول محفوظ للمدير",
   usersForbiddenText:
-    "فقط مشرف الساحة يمكنه إدارة الحسابات والصلاحيات.",
+    "فقط مشرف المستودع يمكنه إدارة الحسابات والصلاحيات.",
   thUsername: "المعرّف",
   thName: "الاسم",
   thRole: "الدور",
@@ -979,8 +979,8 @@ const ar: Record<TranslationKey, string> = {
   you: "أنت",
   adminBadge: "مدير",
   agentBadge: "عامل",
-  loginSubtitle: "فضاء مخصص لعمّال ومشرفي الساحة",
-  printHeaderInventory: "حالة جرد الساحة",
+  loginSubtitle: "فضاء مخصص لعمّال ومشرفي مستودع الحجز",
+  printHeaderInventory: "حالة جرد المستودع",
   xlsInventoryName: "الجرد",
   invState: "الحالة",
   invCountedBy: "عُدّت بواسطة",
@@ -989,7 +989,7 @@ const ar: Record<TranslationKey, string> = {
   adjusted: "معدَّلة (فرق)",
   countingTitle: "الجرد الفعلي",
   countingDesc:
-    "علِّم كل محجوزة حاضرة أو غائبة — يمكن التغيير حتى إغلاق الحملة.",
+    "علِّم كل محجوز حاضراً أو غائباً — يمكن التغيير حتى إغلاق الحملة.",
   countingActions: "عمليات العد",
   campaignViewTitle: "حالة الحملة",
   campaignClosedReadOnly:

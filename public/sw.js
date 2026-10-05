@@ -1,4 +1,4 @@
-/* Service worker PWA — Parc Municipal
+/* Service worker PWA — Fourrière Municipale
  * Stratégie :
  *  - App shell (HTML/JS/CSS/icônes) : cache-first avec revalidation.
  *  - Convex HTTPS : network-only (jamais mis en cache — données sensibles).

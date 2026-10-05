@@ -4,7 +4,7 @@ import { Doc, Id } from "./_generated/dataModel";
 
 /**
  * RBAC — contrôle d'accès basé sur les rôles.
- * Rôles : "admin" (superviseur du parc) et "agent" (agent de saisie).
+ * Rôles : "admin" (superviseur de la fourrière) et "agent" (agent de saisie).
  * Les rôles hérités du template ("user"/"member") sont traités comme "agent".
  */
 

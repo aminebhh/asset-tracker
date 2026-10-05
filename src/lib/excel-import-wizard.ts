@@ -12,7 +12,7 @@ import * as XLSX from "xlsx";
  * 2. Feuille (sheet)
  * 3. Tableau (plage détectée dans la feuille)
  *
- * Le classeur du parc municipal (registre tunisien) contient typiquement :
+ * Le classeur de la fourrière municipale (registre tunisien) contient typiquement :
  *  - le tableau principal (tableau 1) : الرقم الفندى، رمز الفئة، السنة،
  *    رمز الموقع، فئة المحجوز، نوع المحجوز، الرقم المنجني، تاريخ الحجز…
  *  - une feuille/section des FACES (tableau 2) : الرمز / الفئة (CLR=شاحنة

@@ -5,7 +5,7 @@ import type { Id } from "./_generated/dataModel";
 
 /**
  * Seed de démonstration, exécuté une seule fois.
- * Crée 4 emplacements, 10 biens avec historique, et le compte admin initial
+ * Crée 4 emplacements, 10 biens saisis avec historique, et le compte admin initial
  * (identifiant « admin »). L'accès est réservé : seule la connexion par
  * identifiant + mot de passe créée par le seed ou par l'ADMIN (/users) est
  * possible.
@@ -57,7 +57,7 @@ export const seedDemoData = internalMutation({
       }
     }
 
-    // ===== Données de démonstration du parc =====
+    // ===== Données de démonstration de la fourrière =====
     if ((await ctx.db.query("locations").collect()).length > 0) return;
 
     const zoneA: Id<"locations"> = await ctx.db.insert("locations", {
@@ -127,7 +127,7 @@ export const seedDemoData = internalMutation({
         type: "entree",
         at: now - data.enteredAt * day,
         locationId: data.locationId,
-        note: "Entrée du bien au parc municipal",
+        note: "Entrée du bien saisi à la fourrière municipale",
       });
       if (data.status === "sorti" && data.exitedAt !== undefined) {
         await ctx.db.insert("movements", {

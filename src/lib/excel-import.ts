@@ -3,7 +3,7 @@ import type { Category } from "@/convex/schema";
 /**
  * Mapping des fichiers Excel (.xlsx / .xls) vers le schéma Convex `items`.
  *
- * Structure cible (registre du parc, tableau 1 du classeur) — colonnes
+ * Structure cible (registre de la fourrière, tableau 1 du classeur) — colonnes
  * arabes reconnues, avec fallbacks français :
  *  - "الرقم الفندى" / "N°"                     -> référence (composée avec السنة)
  *  - "رمز الفئة"                               -> code catégorie (tableau 2)

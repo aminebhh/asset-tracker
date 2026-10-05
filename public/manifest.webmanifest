@@ -1,7 +1,7 @@
 {
-  "name": "Parc Municipal — Registre des biens saisis",
-  "short_name": "Parc Municipal",
-  "description": "Gestion des entrées, sorties et emplacements des biens saisis au parc municipal",
+  "name": "Fourrière Municipale — Registre des biens saisis",
+  "short_name": "Fourrière Municipale",
+  "description": "Gestion des entrées, sorties et emplacements des biens saisis à la fourrière municipale (مستودع الحجز)",
   "id": "/",
   "start_url": "/?source=pwa",
   "scope": "/",

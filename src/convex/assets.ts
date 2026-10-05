@@ -130,7 +130,7 @@ export const listLocations = query({
   },
 });
 
-/** Statistiques simples pour l'en-tête du parc. */
+/** Statistiques simples pour l'en-tête de la fourrière. */
 export const getStats = query({
   args: {},
   handler: async (ctx) => {
@@ -311,7 +311,7 @@ export const registerEntry = mutation({
       type: "entree",
       at: entryTs,
       locationId: fields.locationId,
-      note: "Entrée du bien au parc municipal",
+      note: "Entrée du bien saisi à la fourrière municipale",
     });
     return itemId;
   },
@@ -333,7 +333,7 @@ export const registerExit = mutation({
     const item = await ctx.db.get(itemId);
     if (!item) throw new Error("Bien introuvable");
     if (item.status === "sorti") {
-      throw new Error("Ce bien est déjà sorti du parc");
+      throw new Error("Ce bien saisi est déjà sorti de la fourrière");
     }
     if (!exitDate?.trim() || !pvNumber?.trim() || !receiptNumber?.trim()) {
       throw new Error(
@@ -382,7 +382,7 @@ export const cancelExit = mutation({
     const item = await ctx.db.get(itemId);
     if (!item) throw new Error("Bien introuvable");
     if (item.status !== "sorti") {
-      throw new Error("Ce bien n'est pas sorti du parc");
+      throw new Error("Ce bien saisi n'est pas sorti de la fourrière");
     }
 
     // Supprime le(s) mouvement(s) de sortie lié(s) à ce séjour
@@ -671,7 +671,7 @@ export const reenterItem = mutation({
     const item = await ctx.db.get(itemId);
     if (!item) throw new Error("Bien introuvable");
     if (item.status === "en_stock") {
-      throw new Error("Ce bien est déjà au parc");
+      throw new Error("Ce bien saisi est déjà à la fourrière");
     }
     await ctx.db.patch(itemId, {
       status: "en_stock",
@@ -685,7 +685,7 @@ export const reenterItem = mutation({
       type: "entree",
       at: entryTs,
       locationId,
-      note: "Ré-entrée du bien au parc",
+      note: "Ré-entrée du bien saisi à la fourrière",
     });
   },
 });

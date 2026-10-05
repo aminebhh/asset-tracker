@@ -154,7 +154,7 @@ export default function Reports() {
   const handleExportInventory = () => {
     if (!filteredInventory) return;
     exportToXls({
-      filename: "inventaire-parc-municipal",
+      filename: "inventaire-fourriere-municipale",
       sheetName: t("xlsStockName"),
       title: t("printHeaderStock"),
       lang,
@@ -190,7 +190,7 @@ export default function Reports() {
   const handleExportMovements = () => {
     if (!filteredMovements) return;
     exportToXls({
-      filename: "mouvements-parc-municipal",
+      filename: "mouvements-fourriere-municipale",
       sheetName: t("xlsMovementsName"),
       title: t("printHeaderMovements"),
       lang,
