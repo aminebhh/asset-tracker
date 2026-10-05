@@ -17,6 +17,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { AppHeader } from "@/components/AppHeader";
+import { PrintHeader } from "@/components/PrintHeader";
 import { usePrintStyles } from "@/hooks/use-print";
 import { useAuth } from "@/hooks/use-auth";
 import { useI18n } from "@/i18n/I18nContext";
@@ -377,13 +378,11 @@ export default function Inventory() {
               </CardHeader>
               <CardContent className="px-0 pb-2">
                 <div className="print-area">
-                  <div className="hidden px-6 pb-3 print:block">
-                    <p className="text-sm font-bold">{printHeader}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {t("generatedOn")}{" "}
-                      {fmtDateTime(Date.now(), lang)}
-                      {filter.trim() ? ` · ${filter.trim()}` : ""}
-                    </p>
+                  <div className="hidden print:block">
+                    <PrintHeader
+                      title={printHeader}
+                      note={filter.trim() || undefined}
+                    />
                   </div>
                   <Table>
                     <TableHeader>

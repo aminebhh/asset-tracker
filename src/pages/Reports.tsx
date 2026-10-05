@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AppHeader } from "@/components/AppHeader";
+import { PrintHeader } from "@/components/PrintHeader";
 import { usePrintStyles } from "@/hooks/use-print";
 import { useI18n } from "@/i18n/I18nContext";
 import type { TranslationKey } from "@/i18n/translations";
@@ -321,12 +322,8 @@ export default function Reports() {
               </CardHeader>
               <CardContent className="px-0 pb-2">
                 <div className="print-area">
-                  <div className="hidden px-6 pb-3 print:block">
-                    <p className="text-sm font-bold">{t("printHeaderStock")}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {t("generatedOn")} {formatDateTime(Date.now(), lang)}
-                      {printSubtitle ? ` · ${printSubtitle}` : ""}
-                    </p>
+                  <div className="hidden print:block">
+                    <PrintHeader title={t("printHeaderStock")} note={printSubtitle} />
                   </div>
                   {filteredInventory === undefined ? (
                     <div className="px-6 py-10 text-center text-sm text-muted-foreground">
@@ -453,14 +450,8 @@ export default function Reports() {
               </CardHeader>
               <CardContent className="px-0 pb-2">
                 <div className="print-area">
-                  <div className="hidden px-6 pb-3 print:block">
-                    <p className="text-sm font-bold">
-                      {t("printHeaderMovements")}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {t("generatedOn")} {formatDateTime(Date.now(), lang)}
-                      {printSubtitle ? ` · ${printSubtitle}` : ""}
-                    </p>
+                  <div className="hidden print:block">
+                    <PrintHeader title={t("printHeaderMovements")} note={printSubtitle} />
                   </div>
                   {filteredMovements === undefined ? (
                     <div className="px-6 py-10 text-center text-sm text-muted-foreground">

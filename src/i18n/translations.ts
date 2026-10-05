@@ -297,7 +297,7 @@ const fr = {
 
   // Auth
   authGetStarted: "Commencer",
-  authEmailDesc: "Entrez votre e-mail pour vous connecter ou vous inscrire",
+  authEmailDesc: "Espace sécurisé — accès réservé aux comptes autorisés",
   authOr: "Ou",
   authGuest: "Continuer en tant qu'invité",
   authCheckTitle: "Vérifiez votre e-mail",
@@ -582,7 +582,7 @@ const ar: Record<TranslationKey, string> = {
   searching: "جارٍ البحث…",
   foundOne: "محجوزة مرصودة",
   foundMany: "محجوزات مرصودة",
-  tableHint: "انقر على صف لفتح بطاقة المحجوزة.",
+  tableHint: "انقر على صف لفتح بطاقة المحجوزات.",
   noResultsTitle: "لا توجد نتائج",
   noResultsText: "تحقق من المرجع أو رقم اللوحة، أو سجّل إدخالاً جديداً.",
   thReference: "المرجع",
@@ -640,7 +640,7 @@ const ar: Record<TranslationKey, string> = {
   descCard: "الوصف",
   datesCard: "التواريخ المهمة",
   notAssigned: "غير محدد",
-  exitedNote: "المحجوزة خارج الساحة",
+  exitedNote: "المحجوزات خارج الساحة",
   entryDateLabel: "الإدخال",
   exitDateLabel: "الخروج",
   reasonLabel: "السبب",
@@ -650,7 +650,7 @@ const ar: Record<TranslationKey, string> = {
   // Formulaire d'entrée
   entryTitle: "إدخال جديد إلى الساحة",
   entryDesc: "يُخصَّص المرجع تلقائياً.",
-  fLabel: "تسمية المحجوزة",
+  fLabel: "تسمية المحجوزات",
   fLabelPh: "مثال: رينو كليو رمادية، جزازة ستيل…",
   fCategory: "الفئة",
   fPlate: "رقم اللوحة",
@@ -679,8 +679,8 @@ const ar: Record<TranslationKey, string> = {
   fLocationNone: "غير محدد",
   choose: "اختر…",
   fNotes: "ملاحظات",
-  fNotesPh: "حالة المحجوزة، الخدوش، الملحقات…",
-  photosLabel: "صور المحجوزة",
+  fNotesPh: "حالة المحجوزات، الخدوش، الملحقات…",
+  photosLabel: "صور المحجوزات",
   photoTakeCamera: "التقاط صورة",
   photoPickGallery: "من المعرض",
   photoRemove: "حذف الصورة",
@@ -689,7 +689,7 @@ const ar: Record<TranslationKey, string> = {
   photoUploadFailed: "فشل إضافة الصورة.",
   photoRemoveFailed: "فشل حذف الصورة.",
   saveEntry: "حفظ الإدخال",
-  entrySuccess: "تم تسجيل المحجوزة — تأكيد الإدخال إلى الساحة",
+  entrySuccess: "تم تسجيل المحجوزات — تأكيد الإدخال إلى الساحة",
   errorGeneric: "خطأ أثناء التسجيل",
 
   // Formulaire de sortie
@@ -799,7 +799,7 @@ const ar: Record<TranslationKey, string> = {
 
   // Auth
   authGetStarted: "ابدأ",
-  authEmailDesc: "أدخل بريدك الإلكتروني للدخول أو التسجيل",
+  authEmailDesc: "فضاء آمن — الدخول مخصص للحسابات المصرَّح بها فقط",
   authOr: "أو",
   authGuest: "المتابعة كضيف",
   authCheckTitle: "تحقق من بريدك الإلكتروني",
@@ -867,7 +867,7 @@ const ar: Record<TranslationKey, string> = {
   justifyPayment: "تبرير الدفع",
   paymentHint: "يُسلَّم وصل الخروج بعد تبرير الدفع.",
   releaseItem: "وصل الخروج والتسليم",
-  released: "سُلّمت المحجوزة — الحالة «مباع بالتبتيت»",
+  released: "سُلِّمت المحجوزات — الحالة «مباع بالتبتيت»",
   printPv: "محضر التبتيت",
   pvAdjudicationTitle: "محضر التبتيت",
   releaseSlipTitle: "وصل الخروج من الساحة",
@@ -928,7 +928,7 @@ const ar: Record<TranslationKey, string> = {
     "محفوظ للمدير. يُسجَّل التعديل في سجل التدقيق. يجب أن يلي الخروج الدخول؛ لا تواريخ مستقبلية.",
   datesUpdated: "تم تحديث التواريخ",
   save: "حفظ",
-  assetCardTitle: "بطاقة المحجوزة — سجل ساحة البلدية",
+  assetCardTitle: "بطاقة المحجوزات — سجل ساحة البلدية",
 
   // ===== Module Utilisateurs (admin) =====
   navUsers: "المستخدمون والصلاحيات",

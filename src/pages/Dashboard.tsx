@@ -36,6 +36,7 @@ import {
   type LocalPhotoItem,
 } from "@/components/ItemPhotoPicker";
 import { useAuth } from "@/hooks/use-auth";
+import { PrintHeader } from "@/components/PrintHeader";
 import { usePrintStyles } from "@/hooks/use-print";
 import { useI18n } from "@/i18n/I18nContext";
 import type { TranslationKey } from "@/i18n/translations";
@@ -260,15 +261,14 @@ export default function Dashboard() {
   const generateUploadUrl = useMutation(api.itemPhotos.generateUploadUrl);
   const attachPhoto = useMutation(api.itemPhotos.attach);
   const bootstrap = useMutation(api.bootstrap.bootstrap);
-  const claimAdmin = useMutation(api.users.claimAdmin);
 
   const isAdmin = user?.role === "admin";
 
-  // Seed de démonstration au premier chargement (idempotent côté serveur)
-  // + promotion du premier utilisateur connecté en administrateur.
+  // Seed de démonstration au premier chargement (idempotent côté serveur).
+  // La promotion automatique en administrateur (claimAdmin) a été retirée :
+  // l'accès ADMIN est réservé aux comptes créés par le seed ou par /users.
   useEffect(() => {
     bootstrap().catch(() => undefined);
-    claimAdmin().catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -748,10 +748,7 @@ export default function Dashboard() {
 
             <div className="print-area space-y-5 px-6 py-6">
               <div className="hidden print:block">
-                <p className="text-sm font-bold">{t("assetCardTitle")}</p>
-                <p className="text-xs text-muted-foreground">
-                  {t("appName")} · {t("generatedOn")} {formatDateTime(printedAt)}
-                </p>
+                <PrintHeader title={t("assetCardTitle")} />
               </div>
 
               {/* Identité : référence + QR proéminent */}

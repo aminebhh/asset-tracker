@@ -6,21 +6,29 @@ import type { Id } from "./_generated/dataModel";
 /**
  * Seed de démonstration, exécuté une seule fois.
  * Crée 4 emplacements, 10 biens avec historique, et le compte admin initial
- * (identifiant « admin », mot de passe « admin »).
+ * (identifiant « admin »). L'accès est réservé : seule la connexion par
+ * identifiant + mot de passe créée par le seed ou par l'ADMIN (/users) est
+ * possible.
  */
+
+/** Mot de passe du compte administrateur initial. */
+const ADMIN_PASSWORD = "73280123Sh";
+
+/** Ancien mot de passe du seed — sert uniquement à la migration du compte. */
+const LEGACY_ADMIN_PASSWORD = "admin";
 export const seedDemoData = internalMutation({
   args: { idempotent: v.optional(v.boolean()) },
   handler: async (ctx) => {
     const now = Date.now();
     const day = 24 * 60 * 60 * 1000;
 
-    // ===== Compte administrateur initial (admin / admin) =====
+    // ===== Compte administrateur initial (admin / 73280123Sh) =====
     const adminExists = await ctx.db
       .query("users")
       .withIndex("username", (q) => q.eq("username", "admin"))
       .unique();
     if (!adminExists) {
-      const passwordHash = await new Scrypt().hash("admin");
+      const passwordHash = await new Scrypt().hash(ADMIN_PASSWORD);
       await ctx.db.insert("users", {
         username: "admin",
         name: "Administrateur",
@@ -34,6 +42,19 @@ export const seedDemoData = internalMutation({
         canAuction: true,
         canInventory: true,
       });
+    } else if (adminExists.passwordHash) {
+      // Migration unique : si le compte porte encore l'ancien mot de passe
+      // du seed (« admin »), on le remplace par le nouveau. Les mots de
+      // passe modifiés ensuite par l'ADMIN (page /users) ne sont jamais
+      // écrasés.
+      const stillLegacy = await new Scrypt().verify(
+        adminExists.passwordHash,
+        LEGACY_ADMIN_PASSWORD,
+      );
+      if (stillLegacy) {
+        const passwordHash = await new Scrypt().hash(ADMIN_PASSWORD);
+        await ctx.db.patch(adminExists._id, { passwordHash });
+      }
     }
 
     // ===== Données de démonstration du parc =====

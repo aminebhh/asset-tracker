@@ -28,6 +28,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { AppHeader } from "@/components/AppHeader";
+import { PrintHeader } from "@/components/PrintHeader";
 import { usePrintStyles } from "@/hooks/use-print";
 import { useAuth } from "@/hooks/use-auth";
 import { useI18n } from "@/i18n/I18nContext";
@@ -433,10 +434,7 @@ export default function Auction() {
                     {/* Validés éligibles */}
                     <div className="print-area px-6">
                       <div className="hidden print:block">
-                        <p className="text-sm font-bold">{t("tabCandidates")}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {t("appName")} · {t("generatedOn")} {fmtDateTime(Date.now(), lang)}
-                        </p>
+                        <PrintHeader title={t("printHeaderStock")} />
                       </div>
                       <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                         {t("auctionEligible")} ({eligible.length})
@@ -887,6 +885,9 @@ export default function Auction() {
               </Button>
             </div>
             <div className="rounded-xl border border-border bg-card p-8 shadow-card">
+              <div className="hidden print:block">
+                <PrintHeader title={t("pvAdjudicationTitle")} note={pvData.session.referencePv} />
+              </div>
               <div className="text-center">
                 <p className="text-xs uppercase tracking-widest text-muted-foreground">
                   {t("appName")}

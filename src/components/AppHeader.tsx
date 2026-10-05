@@ -1,3 +1,4 @@
+import logo from "@/assets/municipality-logo.svg";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
@@ -13,7 +14,6 @@ import {
   ScrollText,
   Search,
   Users,
-  Warehouse,
 } from "lucide-react";
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
@@ -79,9 +79,7 @@ export function AppHeader() {
             <SheetContent side="left" className="flex w-72 flex-col gap-0 p-0">
               <SheetHeader className="border-b border-border/60 p-4 text-start">
                 <SheetTitle className="flex items-center gap-2 text-sm">
-                  <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                    <Warehouse className="size-4" />
-                  </div>
+                  <img src={logo} alt="" className="size-8" />
                   {t("appName")}
                 </SheetTitle>
                 <SheetDescription className="text-xs">
@@ -120,9 +118,11 @@ export function AppHeader() {
             onClick={() => navigate("/dashboard")}
             className="flex min-w-0 items-center gap-2.5"
           >
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-card">
-              <Warehouse className="size-5" />
-            </div>
+            <img
+              src={logo}
+              alt=""
+              className="size-9 shrink-0 drop-shadow-sm"
+            />
             <div className="hidden min-w-0 text-start leading-tight sm:block">
               <p className="truncate text-sm font-semibold tracking-tight">{t("appName")}</p>
               <p className="truncate text-xs text-muted-foreground">{t("tagline")}</p>
