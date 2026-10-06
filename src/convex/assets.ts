@@ -250,6 +250,80 @@ export const updateItemDates = mutation({
   },
 });
 
+/**
+ * MODIFICATION DE TOUTES LES INFORMATIONS D'UN BIEN — ADMIN uniquement.
+ * La référence (clé QR du registre) et le statut (gérés par les flux
+ * entrée/sortie) ne sont pas modifiables ici ; les dates ont leur mutation
+ * dédiée `updateItemDates`. Journalisé dans audit_logs (old_data/new_data).
+ * Un champ laissé vide est retiré du document (non renseigné).
+ */
+export const updateItem = mutation({
+  args: {
+    itemId: v.id("items"),
+    label: v.string(),
+    category: v.union(
+      v.literal("automobile"),
+      v.literal("moto"),
+      v.literal("velo"),
+      v.literal("electromenager"),
+      v.literal("outil"),
+      v.literal("autre"),
+    ),
+    ownerName: v.string(),
+    plateNumber: v.optional(v.string()),
+    brand: v.optional(v.string()),
+    model: v.optional(v.string()),
+    color: v.optional(v.string()),
+    notes: v.optional(v.string()),
+    ownerPhone: v.optional(v.string()),
+    seizingAuthority: v.optional(v.string()),
+    seizurePvNumber: v.optional(v.string()),
+    locationId: v.optional(v.id("locations")),
+  },
+  handler: async (ctx, { itemId, label, ownerName, category, ...rest }) => {
+    const user = await requireAdmin(ctx); // 403 si agent
+
+    const item = await ctx.db.get(itemId);
+    if (!item) throw new Error("Bien introuvable");
+    if (!label.trim()) throw new Error("La désignation est obligatoire");
+    if (!ownerName.trim()) {
+      throw new Error("Le nom du propriétaire / détenteur est obligatoire");
+    }
+
+    // undefined retire le champ optionnel du document (champ non renseigné)
+    const val = (s?: string) => {
+      const trimmed = s?.trim();
+      return trimmed ? trimmed : undefined;
+    };
+    const patch = {
+      label: label.trim(),
+      category,
+      ownerName: ownerName.trim(),
+      plateNumber: val(rest.plateNumber),
+      brand: val(rest.brand),
+      model: val(rest.model),
+      color: val(rest.color),
+      notes: val(rest.notes),
+      ownerPhone: val(rest.ownerPhone),
+      seizingAuthority: val(rest.seizingAuthority),
+      seizurePvNumber: val(rest.seizurePvNumber),
+      locationId: rest.locationId,
+    };
+    await ctx.db.patch(itemId, patch);
+
+    await logAudit(ctx, {
+      user,
+      actionType: "modification",
+      entityType: "items",
+      entityId: itemId,
+      details: `Informations du bien ${item.reference} modifiées`,
+      oldData: item,
+      newData: { ...item, ...patch },
+    });
+    return { ok: true };
+  },
+});
+
 function makeReference(now: number): string {
   const year = new Date(now).getFullYear();
   return `BS-${year}-`;

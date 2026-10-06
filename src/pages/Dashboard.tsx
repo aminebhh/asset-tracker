@@ -57,6 +57,7 @@ import {
   LogIn,
   LogOut,
   PackageOpen,
+  Pencil,
   Phone,
   Printer,
   QrCode,
@@ -89,6 +90,8 @@ type ItemDoc = {
   notes?: string;
   ownerName: string;
   ownerPhone?: string;
+  seizingAuthority?: string;
+  seizurePvNumber?: string;
   status: "en_stock" | "sorti" | "eligible_vente" | "vendu";
   locationId?: Id<"locations">;
   enteredAt: number;
@@ -176,7 +179,8 @@ type DialogMode =
   | { kind: "entry" }
   | { kind: "exit"; item: ItemDoc }
   | { kind: "reenter"; item: ItemDoc }
-  | { kind: "editDates"; item: ItemDoc };
+  | { kind: "editDates"; item: ItemDoc }
+  | { kind: "editItem"; item: ItemDoc };
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -256,6 +260,7 @@ export default function Dashboard() {
   const cancelExit = useMutation(api.assets.cancelExit);
   const deleteItem = useMutation(api.assets.deleteItem);
   const updateItemDates = useMutation(api.assets.updateItemDates);
+  const updateItem = useMutation(api.assets.updateItem);
   const generateUploadUrl = useMutation(api.itemPhotos.generateUploadUrl);
   const attachPhoto = useMutation(api.itemPhotos.attach);
   const bootstrap = useMutation(api.bootstrap.bootstrap);
@@ -357,6 +362,37 @@ export default function Dashboard() {
             : undefined,
       });
       toast.success(t("datesUpdated"));
+      setDialog({ kind: "none" });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t("errorGeneric"));
+    }
+  };
+
+  /** Édition de toutes les informations du bien (ADMIN). */
+  const handleEditItem = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const item = (dialog as { kind: "editItem"; item: ItemDoc }).item;
+    const fd = new FormData(e.currentTarget);
+    try {
+      await updateItem({
+        itemId: item._id,
+        label: String(fd.get("label") ?? "").trim(),
+        category: String(fd.get("category") ?? "autre") as ItemDoc["category"],
+        ownerName: String(fd.get("ownerName") ?? "").trim(),
+        plateNumber: String(fd.get("plateNumber") ?? "").trim() || undefined,
+        brand: String(fd.get("brand") ?? "").trim() || undefined,
+        model: String(fd.get("model") ?? "").trim() || undefined,
+        color: String(fd.get("color") ?? "").trim() || undefined,
+        ownerPhone: String(fd.get("ownerPhone") ?? "").trim() || undefined,
+        seizingAuthority: String(fd.get("seizingAuthority") ?? "").trim() || undefined,
+        seizurePvNumber: String(fd.get("seizurePvNumber") ?? "").trim() || undefined,
+        notes: String(fd.get("notes") ?? "").trim() || undefined,
+        locationId:
+          fd.get("locationId") && String(fd.get("locationId")) !== "none"
+            ? (String(fd.get("locationId")) as Id<"locations">)
+            : undefined,
+      });
+      toast.success(t("itemUpdated"));
       setDialog({ kind: "none" });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("errorGeneric"));
@@ -934,6 +970,17 @@ export default function Dashboard() {
 
             {/* Actions */}
             <div className="sticky bottom-0 border-t border-border/60 bg-background/95 px-6 py-4 backdrop-blur-md">
+              {/* Modification de toutes les informations : ADMIN uniquement */}
+              {isAdmin && (
+                <Button
+                  className="w-full gap-2"
+                  variant="outline"
+                  onClick={() => setDialog({ kind: "editItem", item: detail.item })}
+                >
+                  <Pencil className="size-4" />
+                  {t("editItem")}
+                </Button>
+              )}
               {detail.item.status === "en_stock" ? (
                 <Button
                   className="w-full gap-2"
@@ -1358,6 +1405,173 @@ export default function Dashboard() {
                   </div>
                 )}
                 <p className="text-xs text-muted-foreground">{t("editDatesHint")}</p>
+              </CardContent>
+              <div className="flex justify-end gap-2 px-6 pb-6">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setDialog({ kind: "none" })}
+                >
+                  {t("cancel")}
+                </Button>
+                <Button type="submit">{t("save")}</Button>
+              </div>
+            </form>
+          </Card>
+        </div>
+      )}
+
+      {/* Edit item dialog — ADMIN uniquement : toutes les informations */}
+      {dialog.kind === "editItem" && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/25 p-3 backdrop-blur-[2px] sm:p-4"
+          onClick={() => setDialog({ kind: "none" })}
+        >
+          <Card
+            className="my-auto max-h-[92dvh] w-full max-w-xl overflow-y-auto shadow-card-lg"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <Pencil className="size-5 text-primary" />
+                {t("editItemTitle")}
+              </CardTitle>
+              <CardDescription>
+                {dialog.item.reference} — {t("editItemDesc")}
+              </CardDescription>
+            </CardHeader>
+            <form onSubmit={handleEditItem}>
+              <CardContent className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="edit-label">{t("fLabel")} *</Label>
+                  <Input
+                    id="edit-label"
+                    name="label"
+                    required
+                    defaultValue={dialog.item.label}
+                    placeholder={t("fLabelPh")}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>{t("fCategory")} *</Label>
+                  <Select name="category" defaultValue={dialog.item.category}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(Object.keys(CATEGORY_KEYS) as ItemDoc["category"][]).map((c) => (
+                        <SelectItem key={c} value={c}>
+                          {t(CATEGORY_KEYS[c])}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-plateNumber">{t("fPlate")}</Label>
+                  <Input
+                    id="edit-plateNumber"
+                    name="plateNumber"
+                    defaultValue={dialog.item.plateNumber ?? ""}
+                    placeholder={t("fPlatePh")}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-ownerName">{t("fOwner")} *</Label>
+                  <Input
+                    id="edit-ownerName"
+                    name="ownerName"
+                    required
+                    defaultValue={dialog.item.ownerName}
+                    placeholder={t("fOwnerPh")}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-ownerPhone">{t("fPhone")}</Label>
+                  <Input
+                    id="edit-ownerPhone"
+                    name="ownerPhone"
+                    defaultValue={dialog.item.ownerPhone ?? ""}
+                    placeholder={t("fPhonePh")}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-seizingAuthority">{t("fSeizingAuthority")}</Label>
+                  <Input
+                    id="edit-seizingAuthority"
+                    name="seizingAuthority"
+                    defaultValue={dialog.item.seizingAuthority ?? ""}
+                    placeholder={t("fSeizingAuthorityPh")}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-seizurePvNumber">{t("fSeizurePv")}</Label>
+                  <Input
+                    id="edit-seizurePvNumber"
+                    name="seizurePvNumber"
+                    defaultValue={dialog.item.seizurePvNumber ?? ""}
+                    placeholder={t("fSeizurePvPh")}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-brand">{t("fBrand")}</Label>
+                  <Input
+                    id="edit-brand"
+                    name="brand"
+                    defaultValue={dialog.item.brand ?? ""}
+                    placeholder={t("fBrandPh")}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-model">{t("fModel")}</Label>
+                  <Input
+                    id="edit-model"
+                    name="model"
+                    defaultValue={dialog.item.model ?? ""}
+                    placeholder={t("fModelPh")}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-color">{t("fColor")}</Label>
+                  <Input
+                    id="edit-color"
+                    name="color"
+                    defaultValue={dialog.item.color ?? ""}
+                    placeholder={t("fColorPh")}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>{t("fLocation")}</Label>
+                  <Select
+                    name="locationId"
+                    defaultValue={dialog.item.locationId ?? "none"}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder={t("choose")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">{t("fLocationNone")}</SelectItem>
+                      {locations.map((l) => (
+                        <SelectItem key={l._id} value={l._id}>
+                          {l.code} — {l.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2 sm:col-span-2">
+                  <Label htmlFor="edit-notes">{t("fNotes")}</Label>
+                  <Textarea
+                    id="edit-notes"
+                    name="notes"
+                    rows={2}
+                    defaultValue={dialog.item.notes ?? ""}
+                    placeholder={t("fNotesPh")}
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground sm:col-span-2">
+                  {t("editItemHint")}
+                </p>
               </CardContent>
               <div className="flex justify-end gap-2 px-6 pb-6">
                 <Button

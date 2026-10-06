@@ -432,6 +432,13 @@ const fr = {
   editDatesHint:
     "Réservé à l'administrateur. La modification est journalisée dans l'audit. La sortie doit suivre l'entrée ; aucune date future.",
   datesUpdated: "Dates mises à jour",
+  editItem: "Modifier le bien",
+  editItemTitle: "Modifier les informations du bien",
+  editItemDesc:
+    "Toutes les informations du bien sont modifiables. Réservé à l'administrateur.",
+  editItemHint:
+    "La modification est journalisée dans l'audit. Les dates se modifient via « Modifier les dates ».",
+  itemUpdated: "Informations mises à jour",
   save: "Enregistrer",
   assetCardTitle: "Carte du bien saisi — Registre de la fourrière municipale",
 
@@ -927,6 +934,12 @@ const ar: Record<TranslationKey, string> = {
   editDatesHint:
     "محفوظ للمدير. يُسجَّل التعديل في سجل التدقيق. يجب أن يلي الخروج الدخول؛ لا تواريخ مستقبلية.",
   datesUpdated: "تم تحديث التواريخ",
+  editItem: "تعديل المعروض",
+  editItemTitle: "تعديل معلومات المعروض",
+  editItemDesc: "جميع معلومات المعروض قابلة للتعديل. محفوظ للمدير.",
+  editItemHint:
+    "يُسجَّل التعديل في سجل التدقيق. تُعدَّل التواريخ عبر «تعديل التواريخ».",
+  itemUpdated: "تم تحديث المعلومات",
   save: "حفظ",
   assetCardTitle: "بطاقة المحجوز — سجل مستودع الحجز البلدي",
 
