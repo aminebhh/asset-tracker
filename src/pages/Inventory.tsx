@@ -21,6 +21,7 @@ import { PrintHeader } from "@/components/PrintHeader";
 import { usePrintStyles } from "@/hooks/use-print";
 import { useAuth } from "@/hooks/use-auth";
 import { useI18n } from "@/i18n/I18nContext";
+import type { TranslationKey } from "@/i18n/translations";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { exportToXls } from "@/lib/export-xls";
@@ -54,6 +55,23 @@ const STATUS_KEYS: Record<string, "inStock" | "out" | "auctionEligible" | "aucti
   vendu: "auctionSold",
 };
 
+type Category =
+  | "automobile"
+  | "moto"
+  | "velo"
+  | "electromenager"
+  | "outil"
+  | "autre";
+
+const CATEGORY_KEYS: Record<Category, TranslationKey> = {
+  automobile: "catAutomobile",
+  moto: "catMoto",
+  velo: "catVelo",
+  electromenager: "catElectromenager",
+  outil: "catOutil",
+  autre: "catAutre",
+};
+
 export default function Inventory() {
   const { t, lang } = useI18n();
   const { user } = useAuth();
@@ -81,6 +99,8 @@ export default function Inventory() {
 
   const shownCampaign = campaigns?.find((c) => c._id === campaignId);
   const isOpen = shownCampaign?.status === "ouverte";
+
+  const catLabel = (c?: Category): string => (c ? t(CATEGORY_KEYS[c]) : "—");
 
   const handleOpen = async () => {
     try {
@@ -116,7 +136,8 @@ export default function Inventory() {
     return (
       c.reference.toLowerCase().includes(n) ||
       c.label.toLowerCase().includes(n) ||
-      (c.plateNumber ?? "").toLowerCase().includes(n)
+      (c.plateNumber ?? "").toLowerCase().includes(n) ||
+      (c.category ? t(CATEGORY_KEYS[c.category]).toLowerCase().includes(n) : false)
     );
   });
 
@@ -131,6 +152,7 @@ export default function Inventory() {
       headers: [
         { key: "reference", label: "thReference" },
         { key: "label", label: "thDesignation" },
+        { key: "category", label: "category" },
         { key: "plate", label: "thPlate" },
         { key: "state", label: "invState" },
         { key: "countedBy", label: "invCountedBy" },
@@ -140,6 +162,7 @@ export default function Inventory() {
       rows: filtered.map((c) => ({
         reference: c.reference,
         label: c.label,
+        category: catLabel(c.category),
         plate: c.plateNumber ?? "",
         state: c.found === undefined ? t("notCounted") : c.found ? t("present") : t("missing"),
         countedBy: c.countedBy ?? "",
@@ -376,6 +399,7 @@ export default function Inventory() {
                       <TableRow className="hover:bg-transparent">
                         <TableHead className="ps-6">{t("thReference")}</TableHead>
                         <TableHead>{t("thDesignation")}</TableHead>
+                        <TableHead>{t("category")}</TableHead>
                         <TableHead>{t("thPlate")}</TableHead>
                         <TableHead>{t("thStatus")}</TableHead>
                         <TableHead>{t("invCountedBy")}</TableHead>
@@ -389,6 +413,7 @@ export default function Inventory() {
                             {c.reference}
                           </TableCell>
                           <TableCell className="font-medium">{c.label}</TableCell>
+                          <TableCell className="text-sm">{catLabel(c.category)}</TableCell>
                           <TableCell className="font-mono text-xs">
                             {c.plateNumber ?? "—"}
                           </TableCell>

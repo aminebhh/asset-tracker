@@ -93,6 +93,16 @@ export const getCampaignCounts = query({
     const itemMap = new Map(
       items.filter((i): i is NonNullable<typeof i> => i !== null).map((i) => [i._id, i]),
     );
+    // Même ordre de catégories que les états : automobile → moto → vélo →
+    // électroménager → outil → autre, puis par référence.
+    const categoryOrder: Record<string, number> = {
+      automobile: 0,
+      moto: 1,
+      velo: 2,
+      electromenager: 3,
+      outil: 4,
+      autre: 5,
+    };
     return counts
       .map((c) => {
         const item = itemMap.get(c.itemId);
@@ -106,12 +116,18 @@ export const getCampaignCounts = query({
           adjusted: c.adjusted,
           reference: item?.reference ?? "?",
           label: item?.label ?? "Bien supprimé",
+          category: item?.category,
           plateNumber: item?.plateNumber,
           locationId: item?.locationId,
           itemStatus: item?.status,
         };
       })
-      .sort((a, b) => a.reference.localeCompare(b.reference));
+      .sort(
+        (a, b) =>
+          (categoryOrder[a.category ?? "autre"] ?? 99) -
+            (categoryOrder[b.category ?? "autre"] ?? 99) ||
+          a.reference.localeCompare(b.reference),
+      );
   },
 });
 
