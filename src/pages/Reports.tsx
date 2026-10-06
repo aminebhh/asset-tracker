@@ -123,17 +123,25 @@ export default function Reports() {
 
   const filteredInventory = useMemo(() => {
     if (!inventory) return undefined;
-    if (!q.trim()) return inventory;
-    const needle = q.toLowerCase();
-    return inventory.filter((i) =>
-      [
-        i.reference,
-        i.label,
-        i.plateNumber,
-        i.brand,
-        i.model,
-        i.ownerName,
-      ].some((f) => typeof f === "string" && f.toLowerCase().includes(needle)),
+    const needle = q.toLowerCase().trim();
+    const list = needle
+      ? inventory.filter((i) =>
+          [
+            i.reference,
+            i.label,
+            i.plateNumber,
+            i.brand,
+            i.model,
+            i.ownerName,
+          ].some((f) => typeof f === "string" && f.toLowerCase().includes(needle)),
+        )
+      : inventory;
+    // Tri par catégorie (automobile, moto, vélo…), puis par référence.
+    const order = Object.keys(CATEGORY_KEYS) as Category[];
+    return [...list].sort(
+      (a, b) =>
+        order.indexOf(a.category) - order.indexOf(b.category) ||
+        a.reference.localeCompare(b.reference),
     );
   }, [inventory, q]);
 

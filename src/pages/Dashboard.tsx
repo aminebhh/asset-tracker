@@ -765,7 +765,6 @@ export default function Dashboard() {
                     {t(CATEGORY_KEYS[detail.item.category])}
                     {detail.item.brand ? ` · ${detail.item.brand}` : ""}
                     {detail.item.model ? ` · ${detail.item.model}` : ""}
-                    {detail.item.color ? ` · ${detail.item.color}` : ""}
                   </p>
                   <div className="mt-2 grid gap-x-4 gap-y-1 text-xs sm:grid-cols-2">
                     <p>
@@ -775,6 +774,10 @@ export default function Dashboard() {
                     <p>
                       <span className="text-muted-foreground">{t("thPlate")} :</span>{" "}
                       <span className="font-mono font-medium">{detail.item.plateNumber ?? "—"}</span>
+                    </p>
+                    <p>
+                      <span className="text-muted-foreground">{t("fColor")} :</span>{" "}
+                      <span className="font-medium">{detail.item.color ?? "—"}</span>
                     </p>
                     <p>
                       <span className="text-muted-foreground">{t("thStatus")} :</span>{" "}
@@ -801,11 +804,9 @@ export default function Dashboard() {
                     <User className="size-3" /> {t("ownerCard")}
                   </p>
                   <p className="mt-1 text-sm font-medium">{detail.item.ownerName}</p>
-                  {detail.item.ownerPhone && (
-                    <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-                      <Phone className="size-3" /> {detail.item.ownerPhone}
-                    </p>
-                  )}
+                  <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                    <Phone className="size-3" /> {detail.item.ownerPhone ?? t("notSpecified")}
+                  </p>
                 </div>
                 <div className="rounded-xl border border-border/70 bg-card p-3 shadow-card">
                   <p className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
@@ -814,11 +815,9 @@ export default function Dashboard() {
                   <p className="mt-1 text-sm font-medium">
                     {detail.item.seizingAuthority ?? t("notSpecified")}
                   </p>
-                  {detail.item.seizurePvNumber && (
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {t("fSeizurePv")} : {detail.item.seizurePvNumber}
-                    </p>
-                  )}
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {t("fSeizurePv")} : {detail.item.seizurePvNumber ?? t("notSpecified")}
+                  </p>
                 </div>
                 <div className="rounded-xl border border-border/70 bg-card p-3 shadow-card">
                   <p className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
@@ -826,7 +825,7 @@ export default function Dashboard() {
                   </p>
                   <div className="mt-1 space-y-0.5 text-xs">
                     <p>
-                      <span className="text-muted-foreground">{t("entryDateLabel")} :</span>{" "}
+                      <span className="text-muted-foreground">{t("thEntryDate")} :</span>{" "}
                       <span className="font-medium">{formatDate(detail.item.enteredAt)}</span>
                     </p>
                     {detail.item.exitedAt && (

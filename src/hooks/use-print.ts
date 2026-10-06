@@ -4,9 +4,16 @@ import { useCallback, useEffect } from "react";
  * Styles d'impression dédiés aux états (stock / mouvements / PV / fiche).
  * Actifs uniquement quand <body data-printing="1"> est posé.
  *
+ * Mécanisme multi-pages : au clic sur Imprimer, la zone `.print-area`
+ * visible est clonée dans un conteneur `#parc-print-root` ajouté au body
+ * (flux normal → l'impression se poursuit sur autant de pages que
+ * nécessaire, avec les en-têtes de tableaux répétés), tandis que `#root`
+ * (toute l'interface) est masquée. La position `fixed` d'origine empêchait
+ * la pagination : seul le contenu tenant sur la page 1 était imprimé.
+ *
  * Mise en page : A4 paysage, en-tête officiel (logo municipalité + app +
- * date, via <PrintHeader />), tableaux avec lignes répétées en tête de
- * page, zébrage discret et titres insécables.
+ * date, via <PrintHeader />), tableaux avec lignes d'en-tête répétées en
+ * tête de chaque page, zébrage discret et lignes insécables.
  */
 export function usePrintStyles() {
   useEffect(() => {
@@ -16,36 +23,38 @@ export function usePrintStyles() {
     const el = document.createElement("style");
     el.id = "parc-print-styles";
     el.textContent = `
+      /* Le clone d'impression n'existe que pour window.print() */
+      #parc-print-root { display: none; }
       @media print {
         @page { size: A4 landscape; margin: 8mm 10mm 12mm; }
-        /* Impression ciblée : seul .print-area est visible */
-        body[data-printing="1"] * { visibility: hidden; }
-        body[data-printing="1"] .print-area,
-        body[data-printing="1"] .print-area * { visibility: visible; }
-        body[data-printing="1"] .print-area {
-          position: fixed;
-          inset: 0;
-          overflow: visible;
-          box-shadow: none;
-          color: #0f172a;
-        }
-        body[data-printing="1"] header,
-        body[data-printing="1"] nav,
-        body[data-printing="1"] .no-print { display: none !important; }
+        /* L'interface est remplacée par le clone de la zone d'impression */
+        body[data-printing="1"] #root { display: none !important; }
+        body[data-printing="1"] #parc-print-root { display: block; }
 
-        /* Blocs — titres d'états insécables (couplés à ce qui suit) */
-        body[data-printing="1"] .print-area h1,
-        body[data-printing="1"] .print-area h2,
-        body[data-printing="1"] .print-area h3 { break-after: avoid; }
+        #parc-print-root { color: #0f172a; }
+
+        /* Le conteneur d'origine de la zone (volet fixe, superposition PV)
+           doit redevenir un bloc normal pour que la pagination fonctionne. */
+        #parc-print-root .print-area {
+          position: static !important;
+          inset: auto !important;
+          max-height: none !important;
+          overflow: visible !important;
+          z-index: auto !important;
+          background: none !important;
+          box-shadow: none !important;
+        }
+        /* Boutons d'action exclusifs à l'écran (retour, imprimer…) */
+        #parc-print-root .no-print { display: none !important; }
 
         /* Tableaux : plus lisibles, en-têtes répétés à chaque page */
-        body[data-printing="1"] .print-area table {
+        #parc-print-root table {
           width: 100%;
           font-size: 10px;
           border-collapse: collapse;
         }
-        body[data-printing="1"] .print-area thead { display: table-header-group; }
-        body[data-printing="1"] .print-area th {
+        #parc-print-root thead { display: table-header-group; }
+        #parc-print-root th {
           background: #eef1f6 !important;
           color: #0f172a !important;
           font-weight: 700;
@@ -55,21 +64,24 @@ export function usePrintStyles() {
           -webkit-print-color-adjust: exact;
           print-color-adjust: exact;
         }
-        body[data-printing="1"] .print-area td {
+        #parc-print-root td {
           border: 1px solid #cbd5e1 !important;
           padding: 3px 7px !important;
           vertical-align: top;
           /* Toutes les colonnes tiennent sur la page : le contenu long
-             repasse à la ligne au lieu de déborder (écrase nowrap écran). */
+             repasse à la ligne au lieu de déborder. */
           white-space: normal !important;
         }
-        body[data-printing="1"] .print-area tr { break-inside: avoid; }
+        #parc-print-root tr { break-inside: avoid; }
         /* Zébrage discret des lignes paires */
-        body[data-printing="1"] .print-area tbody tr:nth-child(even) td {
+        #parc-print-root tbody tr:nth-child(even) td {
           background: #f6f8fb !important;
           -webkit-print-color-adjust: exact;
           print-color-adjust: exact;
         }
+        /* Les blocs d'interface masqués à l'écran le restent à l'impression
+           (géré par Tailwind print:), mais les blocs imprimables
+           « hidden print:block » doivent s'afficher dans le clone. */
       }
     `;
     document.head.appendChild(el);
@@ -78,14 +90,44 @@ export function usePrintStyles() {
     };
   }, []);
 
-  /** Lance l'impression : masque l'interface, montre la zone .print-area. */
+  /**
+   * Lance l'impression : clone la zone `.print-area` visible dans un
+   * conteneur dédié (voir doc ci-dessus), masque l'interface et imprime.
+   * Le clone est retiré juste après la boîte de dialogue d'impression.
+   */
   const printElement = useCallback((callback?: () => void) => {
+    const areas = Array.from(
+      document.querySelectorAll<HTMLElement>(".print-area"),
+    );
+    // Priorité : superposition d'impression explicite (PV d'adjudication),
+    // puis première zone réellement visible, sinon la première trouvée.
+    const source =
+      document.querySelector<HTMLElement>(".print-area.fixed") ??
+      areas.find((elArea) => {
+        if (elArea.offsetParent !== null) return true;
+        return getComputedStyle(elArea).position === "fixed";
+      }) ??
+      areas[0];
+
     document.body.setAttribute("data-printing", "1");
+    if (source) {
+      const root = document.createElement("div");
+      root.id = "parc-print-root";
+      // Conserve la direction (RTL en arabe) perdue en quittant #root.
+      const dirAncestor = source.closest("[dir]");
+      if (dirAncestor) {
+        root.dir = dirAncestor.getAttribute("dir") ?? "ltr";
+      }
+      root.appendChild(source.cloneNode(true));
+      document.body.appendChild(root);
+    }
+
     // Laisse le DOM se mettre à jour avant l'impression
     setTimeout(() => {
       window.print();
-      callback?.();
+      document.getElementById("parc-print-root")?.remove();
       document.body.removeAttribute("data-printing");
+      callback?.();
     }, 50);
   }, []);
 
