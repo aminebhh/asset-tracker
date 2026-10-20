@@ -101,6 +101,8 @@ export default function Auction() {
   const [eligibleDisplay, setEligibleDisplay] = useState<"etiquettes" | "tableau">(
     "tableau",
   );
+  // Horodatage figé au chargement (pureté du rendu — règle react-hooks/purity)
+  const [now] = useState(() => Date.now());
 
   const candidates = useQuery(api.auction.listSaleCandidates, {});
   const eligible = useQuery(api.auction.listEligibleItems, {});
@@ -489,7 +491,7 @@ export default function Auction() {
                                 {t("fSeizingAuthority")}: {i.seizingAuthority ?? "—"} · PV: {i.seizurePvNumber ?? "—"}
                               </p>
                               <p className="mt-2 text-amber-700 dark:text-amber-400">
-                                {t("thEntryDate")}: {fmtDate(i.enteredAt, lang)} · {Math.max(0, Math.floor((Date.now() - i.enteredAt) / 86400000))} {t("daysInPark")}
+                                {t("thEntryDate")}: {fmtDate(i.enteredAt, lang)} · {Math.max(0, Math.floor((now - i.enteredAt) / 86400000))} {t("daysInPark")}
                               </p>
                             </div>
                           ))}
@@ -542,7 +544,7 @@ export default function Auction() {
                                   {fmtDate(i.enteredAt, lang)}
                                 </TableCell>
                                 <TableCell className="pe-6 text-end text-sm">
-                                  {Math.max(0, Math.floor((Date.now() - i.enteredAt) / 86400000))}
+                                  {Math.max(0, Math.floor((now - i.enteredAt) / 86400000))}
                                 </TableCell>
                               </TableRow>
                             ))}
@@ -674,10 +676,31 @@ export default function Auction() {
                               </TableCell>
                               <TableCell>
                                 <p className="font-medium">{l.item?.label ?? "—"}</p>
-                                {l.item?.plateNumber && (
-                                  <p className="text-xs text-muted-foreground">
-                                    {l.item.plateNumber}
-                                  </p>
+                                {l.item && (
+                                  <div className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+                                    <p className="font-mono">{l.item.reference}</p>
+                                    <p>
+                                      {catLabel(l.item.category)}
+                                      {l.item.plateNumber ? ` · ${l.item.plateNumber}` : ""}
+                                    </p>
+                                    <p>
+                                      {t("thBrandModel")}{" "}
+                                      {l.item.brand ? `${l.item.brand} ${l.item.model ?? ""}`.trim() : "—"}
+                                      {l.item.color ? ` · ${l.item.color}` : ""}
+                                    </p>
+                                    <p>
+                                      {t("thOwner")}: {l.item.ownerName}
+                                      {l.item.ownerPhone ? ` · ${l.item.ownerPhone}` : ""}
+                                    </p>
+                                    <p>
+                                      {t("fSeizingAuthority")}: {l.item.seizingAuthority ?? "—"} · PV: {l.item.seizurePvNumber ?? "—"}
+                                    </p>
+                                    <p>
+                                      {t("thEntryDate")}: {fmtDate(l.item.enteredAt, lang)}
+                                      {" · "}{Math.max(0, Math.floor((now - l.item.enteredAt) / 86400000))} {t("daysInPark")}
+                                    </p>
+                                    {l.item.notes ? <p className="italic">{l.item.notes}</p> : null}
+                                  </div>
                                 )}
                               </TableCell>
                               <TableCell className="text-sm">{fmtMoney(l.startingPrice)}</TableCell>

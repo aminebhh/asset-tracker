@@ -154,6 +154,15 @@ export default function Inventory() {
         { key: "label", label: "thDesignation" },
         { key: "category", label: "category" },
         { key: "plate", label: "thPlate" },
+        { key: "brandModel", label: "thBrandModel" },
+        { key: "color", label: "thColor" },
+        { key: "owner", label: "thOwner" },
+        { key: "phone", label: "thPhone" },
+        { key: "authority", label: "fSeizingAuthority" },
+        { key: "seizurePv", label: "fSeizurePv" },
+        { key: "entry", label: "thEntryDate" },
+        { key: "notes", label: "thNotes" },
+        { key: "status", label: "thStatus" },
         { key: "state", label: "invState" },
         { key: "countedBy", label: "invCountedBy" },
         { key: "countedAt", label: "invCountedAt" },
@@ -164,6 +173,15 @@ export default function Inventory() {
         label: c.label,
         category: catLabel(c.category),
         plate: c.plateNumber ?? "",
+        brandModel: c.brand ? `${c.brand} ${c.model ?? ""}`.trim() : "",
+        color: c.color ?? "",
+        owner: c.ownerName ?? "",
+        phone: c.ownerPhone ?? "",
+        authority: c.seizingAuthority ?? "",
+        seizurePv: c.seizurePvNumber ?? "",
+        entry: c.enteredAt ? fmtDateTime(c.enteredAt, lang) : "",
+        notes: c.notes ?? "",
+        status: c.itemStatus ? t(STATUS_KEYS[c.itemStatus] ?? "inStock") : "",
         state: c.found === undefined ? t("notCounted") : c.found ? t("present") : t("missing"),
         countedBy: c.countedBy ?? "",
         countedAt: c.countedAt ? fmtDateTime(c.countedAt, lang) : "",
@@ -393,36 +411,61 @@ export default function Inventory() {
                       title={printHeader}
                       note={filter.trim() || undefined}
                     />
-                  </div>
-                  <Table>
-                    <TableHeader>
-                      <TableRow className="hover:bg-transparent">
-                        <TableHead className="ps-6">{t("thReference")}</TableHead>
-                        <TableHead>{t("thDesignation")}</TableHead>
-                        <TableHead>{t("category")}</TableHead>
-                        <TableHead>{t("thPlate")}</TableHead>
-                        <TableHead>{t("thStatus")}</TableHead>
-                        <TableHead>{t("invCountedBy")}</TableHead>
-                        <TableHead className="pe-6 text-end">{t("invState")}</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {filtered.map((c) => (
-                        <TableRow key={c._id}>
-                          <TableCell className="ps-6 font-mono text-xs text-muted-foreground">
-                            {c.reference}
-                          </TableCell>
-                          <TableCell className="font-medium">{c.label}</TableCell>
-                          <TableCell className="text-sm">{catLabel(c.category)}</TableCell>
-                          <TableCell className="font-mono text-xs">
-                            {c.plateNumber ?? "—"}
-                          </TableCell>
-                          <TableCell className="text-sm">
-                            {c.itemStatus ? t(STATUS_KEYS[c.itemStatus] ?? "inStock") : "—"}
-                          </TableCell>
-                          <TableCell className="text-sm text-muted-foreground">
-                            {c.countedBy ?? "—"}
-                          </TableCell>
+                  </div>                    <Table>
+                      <TableHeader>
+                        <TableRow className="hover:bg-transparent">
+                          <TableHead className="ps-6">{t("thReference")}</TableHead>
+                          <TableHead>{t("thDesignation")}</TableHead>
+                          <TableHead>{t("category")}</TableHead>
+                          <TableHead>{t("thPlate")}</TableHead>
+                          <TableHead>{t("thBrandModel")}</TableHead>
+                          <TableHead>{t("thColor")}</TableHead>
+                          <TableHead>{t("thOwner")}</TableHead>
+                          <TableHead>{t("thPhone")}</TableHead>
+                          <TableHead>{t("fSeizingAuthority")}</TableHead>
+                          <TableHead>{t("fSeizurePv")}</TableHead>
+                          <TableHead>{t("thEntryDate")}</TableHead>
+                          <TableHead>{t("thNotes")}</TableHead>
+                          <TableHead>{t("thStatus")}</TableHead>
+                          <TableHead>{t("invCountedBy")}</TableHead>
+                          <TableHead className="pe-6 text-end">{t("invState")}</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {filtered.map((c) => (
+                          <TableRow key={c._id}>
+                            <TableCell className="ps-6 font-mono text-xs text-muted-foreground">
+                              {c.reference}
+                            </TableCell>
+                            <TableCell className="font-medium">{c.label}</TableCell>
+                            <TableCell className="text-sm">{catLabel(c.category)}</TableCell>
+                            <TableCell className="font-mono text-xs">
+                              {c.plateNumber ?? "—"}
+                            </TableCell>
+                            <TableCell className="text-sm">
+                              {c.brand ? `${c.brand} ${c.model ?? ""}`.trim() : "—"}
+                            </TableCell>
+                            <TableCell className="text-sm">{c.color ?? "—"}</TableCell>
+                            <TableCell className="text-sm">{c.ownerName}</TableCell>
+                            <TableCell className="font-mono text-xs">
+                              {c.ownerPhone ?? "—"}
+                            </TableCell>
+                            <TableCell className="text-sm">{c.seizingAuthority ?? "—"}</TableCell>
+                            <TableCell className="font-mono text-xs">
+                              {c.seizurePvNumber ?? "—"}
+                            </TableCell>
+                            <TableCell className="text-sm">
+                              {c.enteredAt ? fmtDateTime(c.enteredAt, lang) : "—"}
+                            </TableCell>
+                            <TableCell className="max-w-[180px] truncate text-xs text-muted-foreground" title={c.notes ?? ""}>
+                              {c.notes ?? "—"}
+                            </TableCell>
+                            <TableCell className="text-sm">
+                              {c.itemStatus ? t(STATUS_KEYS[c.itemStatus] ?? "inStock") : "—"}
+                            </TableCell>
+                            <TableCell className="text-sm text-muted-foreground">
+                              {c.countedBy ?? "—"}
+                            </TableCell>
                           <TableCell className="pe-6 text-end">
                             {c.found === undefined ? (
                               isOpen ? (
