@@ -222,6 +222,38 @@ const schema = defineSchema(
       receiptNumber: v.optional(v.string()), // n° reçu (obligatoire pour les sorties)
       doneBy: v.optional(v.string()),
     }).index("itemId", ["itemId"]),
+
+    // ===== Biométrie WebAuthn (المصادقة بالبصمة) =====
+
+    // Identifiants (clés publiques) enregistrés par utilisateur
+    webauthnCredentials: defineTable({
+      userId: v.id("users"),
+      credentialId: v.string(), // base64url
+      publicKey: v.string(), // base64url
+      counter: v.number(),
+      transports: v.optional(v.string()), // transports séparés par des virgules
+      deviceType: v.optional(v.string()),
+      backedUp: v.optional(v.boolean()),
+      rpId: v.optional(v.string()),
+      createdAt: v.number(),
+    })
+      .index("userId", ["userId"])
+      .index("credentialId", ["credentialId"]),
+
+    // Challenges et codes d'enregistrement (à usage unique)
+    webauthnChallenges: defineTable({
+      challenge: v.string(),
+      type: v.union(
+        v.literal("enroll"),
+        v.literal("registration"),
+        v.literal("authentication"),
+      ),
+      userId: v.optional(v.id("users")),
+      origin: v.optional(v.string()),
+      rpId: v.optional(v.string()),
+      expiresAt: v.number(),
+      consumed: v.optional(v.boolean()),
+    }).index("challenge", ["challenge"]),
   },
   {
     schemaValidation: false,

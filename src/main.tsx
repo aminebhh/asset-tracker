@@ -14,6 +14,7 @@ import "./index.css";
 // Lazy load route components for better code splitting
 const Landing = lazy(() => import("./pages/Landing.tsx"));
 const AuthPage = lazy(() => import("./pages/Auth.tsx"));
+const EnrollPage = lazy(() => import("./pages/Enroll.tsx"));
 const Dashboard = lazy(() => import("./pages/Dashboard.tsx"));
 const Reports = lazy(() => import("./pages/Reports.tsx"));
 const Auction = lazy(() => import("./pages/Auction.tsx"));
@@ -132,6 +133,7 @@ createRoot(document.getElementById("root")!).render(
                   path="/auth"
                   element={<AuthPage redirectAfterAuth="/dashboard" />}
                 />
+                <Route path="/enroll" element={<EnrollPage />} />
                 <Route
                   path="/dashboard"
                   element={

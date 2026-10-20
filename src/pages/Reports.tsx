@@ -83,11 +83,22 @@ const REASON_KEYS: Record<string, TranslationKey> = {
   autre: "reasonAutre",
 };
 
+/** Bornes du filtre de période des mouvements : par défaut 01/01/1900 → aujourd'hui. */
+const PERIOD_FROM_DEFAULT = "1900-01-01";
+
+function todayIso(): string {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 export default function Reports() {
   const { t, lang } = useI18n();
   const { printElement } = usePrintStyles();
   const [category, setCategory] = useState<string>("all");
   const [movementType, setMovementType] = useState<string>("all");
+  const [dateFrom, setDateFrom] = useState(PERIOD_FROM_DEFAULT);
+  const [dateTo, setDateTo] = useState(todayIso());
   const [q, setQ] = useState("");
 
   const categoryArg = category === "all" ? undefined : (category as Category);
@@ -106,9 +117,24 @@ export default function Reports() {
 
   const filteredMovements = useMemo(() => {
     if (!movements) return undefined;
-    if (!q.trim()) return movements;
+    // Filtre de période (écran + impression) : défaut 01/01/1900 → aujourd'hui.
+    const from = dateFrom
+      ? new Date(`${dateFrom}T00:00:00`).getTime()
+      : Number(0);
+    const to = dateTo
+      ? new Date(`${dateTo}T23:59:59`).getTime()
+      : Number.POSITIVE_INFINITY;
+    const dateFiltered =
+      Number.isNaN(from) && Number.isNaN(to)
+        ? movements
+        : movements.filter((m) => {
+            if (!Number.isNaN(from) && m.at < from) return false;
+            if (!Number.isNaN(to) && m.at > to) return false;
+            return true;
+          });
+    if (!q.trim()) return dateFiltered;
     const needle = q.toLowerCase();
-    return movements.filter((m) =>
+    return dateFiltered.filter((m) =>
       [
         m.itemReference,
         m.itemLabel,
@@ -119,7 +145,7 @@ export default function Reports() {
         m.note,
       ].some((f) => typeof f === "string" && f.toLowerCase().includes(needle)),
     );
-  }, [movements, q]);
+  }, [movements, q, dateFrom, dateTo]);
 
   const filteredInventory = useMemo(() => {
     if (!inventory) return undefined;
@@ -155,6 +181,19 @@ export default function Reports() {
     movementType !== "all"
       ? `${t("thType")} : ${movementType === "entree" ? t("entree") : t("sortie")}`
       : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  /** Sous-titre des mouvements imprimés : catégorie/type + période filtrée. */
+  const movementsSubtitle = [
+    category !== "all"
+      ? `${t("category")} : ${catLabel(categoryArg)}`
+      : null,
+    movementType !== "all"
+      ? `${t("thType")} : ${movementType === "entree" ? t("entree") : t("sortie")}`
+      : null,
+    `${t("period")} : ${dateFrom || "…"} → ${dateTo || "…"}`,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -362,6 +401,9 @@ export default function Reports() {
                             <TableHead>
                               {t("thPlate")}
                             </TableHead>
+                            <TableHead>{t("thBrandModel")}</TableHead>
+                            <TableHead>{t("fColor")}</TableHead>
+                            <TableHead>{t("thPhone")}</TableHead>
                             <TableHead>
                               {t("thOwner")}
                             </TableHead>
@@ -387,9 +429,9 @@ export default function Reports() {
                               </TableCell>
                               <TableCell>
                                 <p className="font-medium">{i.label}</p>
-                                {i.color && (
+                                {i.notes && (
                                   <p className="text-xs text-muted-foreground">
-                                    {i.color}
+                                    {i.notes}
                                   </p>
                                 )}
                               </TableCell>
@@ -398,6 +440,15 @@ export default function Reports() {
                               </TableCell>
                               <TableCell className="font-mono text-xs">
                                 {i.plateNumber ?? "—"}
+                              </TableCell>
+                              <TableCell className="text-xs">
+                                {[i.brand, i.model].filter(Boolean).join(" ") || "—"}
+                              </TableCell>
+                              <TableCell className="text-xs">
+                                {i.color ?? "—"}
+                              </TableCell>
+                              <TableCell className="font-mono text-xs">
+                                {i.ownerPhone ?? "—"}
                               </TableCell>
                               <TableCell className="text-sm">
                                 {i.ownerName}
@@ -435,7 +486,26 @@ export default function Reports() {
                   </CardTitle>
                   <CardDescription>{t("reportsSub")}</CardDescription>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap items-end justify-end gap-2">
+                  {/* Filtre de période — écran uniquement ; imprimé via le sous-titre */}
+                  <label className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                    <span>{t("periodFrom")}</span>
+                    <Input
+                      type="date"
+                      value={dateFrom}
+                      onChange={(e) => setDateFrom(e.target.value)}
+                      className="h-9 w-36"
+                    />
+                  </label>
+                  <label className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                    <span>{t("periodTo")}</span>
+                    <Input
+                      type="date"
+                      value={dateTo}
+                      onChange={(e) => setDateTo(e.target.value)}
+                      className="h-9 w-36"
+                    />
+                  </label>
                   <Button
                     variant="outline"
                     size="sm"
@@ -459,7 +529,7 @@ export default function Reports() {
               <CardContent className="px-0 pb-2">
                 <div className="print-area">
                   <div className="hidden print:block">
-                    <PrintHeader title={t("printHeaderMovements")} note={printSubtitle} />
+                    <PrintHeader title={t("printHeaderMovements")} note={movementsSubtitle} />
                   </div>
                   {filteredMovements === undefined ? (
                     <div className="px-6 py-10 text-center text-sm text-muted-foreground">
@@ -486,12 +556,16 @@ export default function Reports() {
                               {t("thReference")}
                             </TableHead>
                             <TableHead>{t("thItem")}</TableHead>
+                            <TableHead>{t("category")}</TableHead>
+                            <TableHead>{t("thOwner")}</TableHead>
+                            <TableHead>{t("thLocation")}</TableHead>
                             <TableHead>
                               {t("thPv")}
                             </TableHead>
                             <TableHead>
                               {t("thReceipt")}
                             </TableHead>
+                            <TableHead>{t("reasonLabel")}</TableHead>
                             <TableHead>
                               {t("thNote")}
                             </TableHead>
@@ -526,11 +600,35 @@ export default function Reports() {
                                   </p>
                                 )}
                               </TableCell>
+                              <TableCell className="text-xs">
+                                {m.itemCategory ? catLabel(m.itemCategory) : "—"}
+                              </TableCell>
+                              <TableCell className="text-sm">
+                                <span className="block">{m.ownerName ?? "—"}</span>
+                                {m.seizingAuthority && (
+                                  <span className="text-[10px] text-muted-foreground">
+                                    {m.seizingAuthority}
+                                  </span>
+                                )}
+                              </TableCell>
+                              <TableCell className="text-xs">
+                                {locLabel(m.locationLabel)}
+                              </TableCell>
                               <TableCell className="font-mono text-xs">
-                                {m.pvNumber ?? "—"}
+                                <span className="block">{m.pvNumber ?? "—"}</span>
+                                {m.seizurePvNumber && (
+                                  <span className="text-[10px] text-muted-foreground">
+                                    PV: {m.seizurePvNumber}
+                                  </span>
+                                )}
                               </TableCell>
                               <TableCell className="font-mono text-xs">
                                 {m.receiptNumber ?? "—"}
+                              </TableCell>
+                              <TableCell className="text-xs">
+                                {m.type === "sortie" && m.exitReason
+                                  ? t(REASON_KEYS[m.exitReason] ?? "reasonAutre")
+                                  : "—"}
                               </TableCell>
                               <TableCell className="text-sm text-muted-foreground">
                                 {m.note ?? "—"}

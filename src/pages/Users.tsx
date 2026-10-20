@@ -43,6 +43,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  Copy,
+  Fingerprint,
   KeyRound,
   Loader2,
   ShieldCheck,
@@ -71,6 +73,10 @@ type UserRow = {
   };
 };
 
+function deviceTypeLabel(device: string | null) {
+  return device === "multiDevice" ? ("bioDeviceMulti" as const) : ("bioDeviceSingle" as const);
+}
+
 function Users() {
   const { t, dir } = useI18n();
   const { user } = useAuth();
@@ -83,6 +89,8 @@ function Users() {
   const setDisabled = useMutation(api.usersAdmin.setDisabled);
   const updatePermissions = useMutation(api.usersAdmin.updatePermissions);
   const deleteUser = useMutation(api.usersAdmin.deleteUser);
+  const createEnrollCode = useMutation(api.webauthn.createEnrollCode);
+  const removeCredential = useMutation(api.webauthn.deleteCredential);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -91,6 +99,14 @@ function Users() {
   const [resetTarget, setResetTarget] = useState<UserRow | null>(null);
   const [newPassword, setNewPassword] = useState("");
   const [resetting, setResetting] = useState(false);
+
+  const [bioTarget, setBioTarget] = useState<UserRow | null>(null);
+  const [bioCode, setBioCode] = useState<{ code: string; expiresAt: number } | null>(null);
+  const [bioBusy, setBioBusy] = useState(false);
+  const bioCreds = useQuery(
+    api.webauthn.listCredentials,
+    bioTarget ? { userId: bioTarget._id } : "skip",
+  );
 
   if (!isAdmin) {
     return (
@@ -183,6 +199,28 @@ function Users() {
         permissions: { ...u.permissions, [key]: value },
       });
       toast.success(t("permissionsUpdated"));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t("errorGeneric"));
+    }
+  };
+
+  const handleGenerateCode = async (u: UserRow) => {
+    setBioBusy(true);
+    try {
+      const result = await createEnrollCode({ userId: u._id });
+      setBioCode(result);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t("errorGeneric"));
+    } finally {
+      setBioBusy(false);
+    }
+  };
+
+  const handleRevokeCredential = async (credentialId: string) => {
+    if (!window.confirm(t("confirmRevokeCredential"))) return;
+    try {
+      await removeCredential({ credentialId });
+      toast.success(t("credentialRevoked"));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("errorGeneric"));
     }
@@ -286,6 +324,17 @@ function Users() {
                     </TableCell>
                     <TableCell>
                       <div className="flex justify-end gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          title={t("bioActionTitle")}
+                          onClick={() => {
+                            setBioTarget(u);
+                            setBioCode(null);
+                          }}
+                        >
+                          <Fingerprint className="size-4" />
+                        </Button>
                         <Button
                           variant="ghost"
                           size="icon"
@@ -432,6 +481,130 @@ function Users() {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog : biométrie (enrôlement empreinte) */}
+      <Dialog
+        open={bioTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setBioTarget(null);
+            setBioCode(null);
+          }
+        }}
+      >
+        <DialogContent dir={dir}>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Fingerprint className="size-5 text-primary" />
+              {t("biometricTitle")} — {bioTarget?.username ?? ""}
+            </DialogTitle>
+            <DialogDescription>{t("biometricEnrollDesc")}</DialogDescription>
+          </DialogHeader>
+
+          <div className="grid gap-3 rounded-lg border border-border/60 p-3">
+            {bioCode ? (
+              <div className="text-center">
+                <p className="text-xs font-medium text-muted-foreground">
+                  {t("biometricCodeLabel")}
+                </p>
+                <p className="mt-1 font-mono text-3xl font-bold tracking-[0.35em] text-primary">
+                  {bioCode.code}
+                </p>
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  {t("biometricExpiresAt")} {" "}
+                  {new Date(bioCode.expiresAt).toLocaleTimeString(
+                    dir === "rtl" ? "ar-TN" : "fr-FR",
+                    { hour: "2-digit", minute: "2-digit" },
+                  )}
+                </p>
+              </div>
+            ) : (
+              <Button
+                onClick={() => bioTarget && handleGenerateCode(bioTarget)}
+                disabled={bioBusy}
+              >
+                {bioBusy ? (
+                  <Loader2 className="me-2 size-4 animate-spin" />
+                ) : (
+                  <Fingerprint className="me-2 size-4" />
+                )}
+                {t("biometricGenCode")}
+              </Button>
+            )}
+            {bioCode && (
+              <>
+                <div className="rounded-md bg-muted p-2 text-xs">
+                  <p className="font-medium">{t("biometricStepsTitle")}</p>
+                  <ol className="mt-1 list-inside list-decimal space-y-0.5 text-muted-foreground">
+                    <li>{t("biometricStep1")}</li>
+                    <li>{t("biometricStep2")}</li>
+                    <li className="break-all">
+                      {t("biometricStep3")}{" "}
+                      <code className="font-mono text-[11px]">
+                        {`${window.location.origin}/enroll?code=${bioCode.code}`}
+                      </code>
+                    </li>
+                  </ol>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    navigator.clipboard
+                      .writeText(
+                        `${window.location.origin}/enroll?code=${bioCode.code}`,
+                      )
+                      .then(() => toast.success(t("copied")));
+                  }}
+                >
+                  <Copy className="me-2 size-4" />
+                  {t("copyEnrollLink")}
+                </Button>
+              </>
+            )}
+          </div>
+
+          <div className="grid gap-2">
+            <p className="text-sm font-medium">{t("biometricCredentials")}</p>
+            {bioCreds === undefined ? (
+              <p className="text-xs text-muted-foreground">…</p>
+            ) : bioCreds.length === 0 ? (
+              <p className="text-xs text-muted-foreground">
+                {t("biometricNoCreds")}
+              </p>
+            ) : (
+              bioCreds.map((c) => (
+                <div
+                  key={c._id}
+                  className="flex items-center justify-between gap-2 rounded-md border border-border/60 px-3 py-2 text-xs"
+                >
+                  <div>
+                    <p className="font-mono text-[11px] text-muted-foreground">
+                      {c.credentialId.slice(0, 20)}…
+                    </p>
+                    <p>
+                      {new Date(c.createdAt).toLocaleDateString(
+                        dir === "rtl" ? "ar-TN" : "fr-FR",
+                      )}
+                      {" · "}
+                      {t(deviceTypeLabel(c.deviceType))}
+                    </p>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-destructive"
+                    title={t("revoke")}
+                    onClick={() => handleRevokeCredential(c.credentialId)}
+                  >
+                    <Trash2 className="size-4" />
+                  </Button>
+                </div>
+              ))
+            )}
+          </div>
         </DialogContent>
       </Dialog>
 

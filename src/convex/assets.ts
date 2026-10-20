@@ -713,6 +713,7 @@ export const getInventory = query({
       ownerPhone: i.ownerPhone,
       seizingAuthority: i.seizingAuthority,
       seizurePvNumber: i.seizurePvNumber,
+      notes: i.notes,
       enteredAt: i.enteredAt,
       locationLabel: i.locationId ? locMap.get(i.locationId) ?? null : null,
     }));

@@ -12,7 +12,14 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { useAuth } from "@/hooks/use-auth";
 import { useI18n } from "@/i18n/I18nContext";
 import logo from "@/assets/municipality-logo.svg";
-import { KeyRound, Loader2, ShieldCheck } from "lucide-react";
+import { api } from "@/convex/_generated/api";
+import {
+  browserSupportsWebAuthn,
+  startAuthentication,
+} from "@simplewebauthn/browser";
+import type { PublicKeyCredentialRequestOptionsJSON } from "@simplewebauthn/browser";
+import { useAction } from "convex/react";
+import { Fingerprint, KeyRound, Loader2, ShieldCheck } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
@@ -47,6 +54,12 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
   );
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [bioBusy, setBioBusy] = useState(false);
+  const [bioAvailable] = useState(() => browserSupportsWebAuthn());
+  const lastUsername =
+    typeof window !== "undefined" ? localStorage.getItem("fp:username") : null;
+
+  const beginAuth = useAction(api.webauthn.beginAuthentication);
 
   useEffect(() => {
     if (!authLoading && isAuthenticated) {
@@ -63,6 +76,9 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
     try {
       const formData = new FormData(event.currentTarget);
       await signIn("password-username", formData);
+      // Mémorise l'identifiant pour proposer la connexion par empreinte.
+      const uname = String(formData.get("username") ?? "").trim();
+      if (uname) localStorage.setItem("fp:username", uname);
       navigate(redirect);
     } catch (error) {
       console.error("Password sign-in error:", error);
@@ -72,6 +88,45 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
           : "Identifiants incorrects",
       );
       setIsLoading(false);
+    }
+  };
+
+  const handleBiometricLogin = async () => {
+    const uname = (
+      document.querySelector<HTMLInputElement>('input[name="username"]')
+        ?.value ?? lastUsername ?? ""
+    )
+      .trim()
+      .toLowerCase();
+    if (!uname) {
+      setError(t("biometricNeedUsername"));
+      return;
+    }
+    setBioBusy(true);
+    setError(null);
+    try {
+      const begin = await beginAuth({
+        username: uname,
+        origin: window.location.origin,
+      });
+      const assertion = await startAuthentication({
+        optionsJSON: begin.options as PublicKeyCredentialRequestOptionsJSON,
+      });
+      await signIn(
+        "webauthn",
+        { response: assertion, username: uname } as unknown as Record<string, never>,
+      );
+      localStorage.setItem("fp:username", uname);
+      navigate(redirect);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (/NotAllowedError|aborted|annul/i.test(msg)) {
+        setError(t("enrollCancelled"));
+      } else {
+        setError(msg || t("errorGeneric"));
+      }
+    } finally {
+      setBioBusy(false);
     }
   };
 
@@ -112,7 +167,8 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
                     name="username"
                     placeholder={t("fUsername")}
                     autoComplete="username"
-                    disabled={isLoading}
+                    disabled={isLoading || bioBusy}
+                    defaultValue={lastUsername ?? ""}
                     required
                   />
                   <Input
@@ -120,7 +176,7 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
                     type="password"
                     placeholder={t("fPassword")}
                     autoComplete="current-password"
-                    disabled={isLoading}
+                    disabled={isLoading || bioBusy}
                     required
                   />
                 </div>
@@ -130,7 +186,7 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
                 <Button
                   type="submit"
                   className="mt-4 w-full"
-                  disabled={isLoading}
+                  disabled={isLoading || bioBusy}
                 >
                   {isLoading ? (
                     <Loader2 className="me-2 size-4 animate-spin" />
@@ -139,6 +195,29 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
                   )}
                   {t("authGetStarted")}
                 </Button>
+                {bioAvailable && (
+                  <>
+                    <div className="my-1 flex items-center gap-3 text-[11px] text-muted-foreground">
+                      <span className="h-px flex-1 bg-border" />
+                      {t("or")}
+                      <span className="h-px flex-1 bg-border" />
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full"
+                      disabled={isLoading || bioBusy}
+                      onClick={handleBiometricLogin}
+                    >
+                      {bioBusy ? (
+                        <Loader2 className="me-2 size-4 animate-spin" />
+                      ) : (
+                        <Fingerprint className="me-2 size-4" />
+                      )}
+                      {t("biometricLogin")}
+                    </Button>
+                  </>
+                )}
               </CardContent>
             </form>
 

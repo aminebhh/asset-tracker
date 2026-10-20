@@ -674,10 +674,15 @@ export default function Dashboard() {
                     <TableHead>{t("thDesignation")}</TableHead>
                     <TableHead>{t("importColCategory")}</TableHead>
                     <TableHead>{t("thPlate")}</TableHead>
+                    <TableHead>{t("fBrand")}</TableHead>
+                    <TableHead>{t("fModel")}</TableHead>
+                    <TableHead>{t("fColor")}</TableHead>
+                    <TableHead>{t("thPhone")}</TableHead>
                     <TableHead>{t("thOwner")}</TableHead>
                     <TableHead>{t("thAuthority")}</TableHead>
                     <TableHead>{t("thPv")}</TableHead>
                     <TableHead>{t("thEntryDate")}</TableHead>
+                    <TableHead>{t("thExitDate")}</TableHead>
                     <TableHead>{t("thLocation")}</TableHead>
                     <TableHead className="pe-6 text-end">{t("thStatus")}</TableHead>
                   </TableRow>
@@ -706,6 +711,18 @@ export default function Dashboard() {
                       <TableCell className="whitespace-nowrap font-mono text-xs">
                         {item.plateNumber ?? "—"}
                       </TableCell>
+                      <TableCell className="text-xs">
+                        {item.brand ?? "—"}
+                      </TableCell>
+                      <TableCell className="text-xs">
+                        {item.model ?? "—"}
+                      </TableCell>
+                      <TableCell className="text-xs">
+                        {item.color ?? "—"}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap font-mono text-xs">
+                        {item.ownerPhone ?? "—"}
+                      </TableCell>
                       <TableCell className="text-sm">
                         {item.ownerName}
                       </TableCell>
@@ -717,6 +734,20 @@ export default function Dashboard() {
                       </TableCell>
                       <TableCell className="whitespace-nowrap text-xs">
                         {formatDate(item.enteredAt)}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-xs">
+                        {item.exitedAt ? (
+                          <>
+                            {formatDate(item.exitedAt)}
+                            {item.exitReason && (
+                              <span className="block text-[10px] text-muted-foreground">
+                                {t(REASON_KEYS[item.exitReason] ?? "reasonAutre")}
+                              </span>
+                            )}
+                          </>
+                        ) : (
+                          "—"
+                        )}
                       </TableCell>
                       <TableCell className="text-sm">
                         {item.status === "en_stock"

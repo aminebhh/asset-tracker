@@ -46,6 +46,8 @@ import {
   Plus,
   Printer,
   ShieldAlert,
+  Table2,
+  Tag,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -96,6 +98,9 @@ export default function Auction() {
     startingPrice: number;
   } | null>(null);
   const [pvSession, setPvSession] = useState<Id<"auctionSessions"> | null>(null);
+  const [eligibleDisplay, setEligibleDisplay] = useState<"etiquettes" | "tableau">(
+    "tableau",
+  );
 
   const candidates = useQuery(api.auction.listSaleCandidates, {});
   const eligible = useQuery(api.auction.listEligibleItems, {});
@@ -424,14 +429,73 @@ export default function Auction() {
                       <div className="hidden print:block">
                         <PrintHeader title={t("printHeaderStock")} />
                       </div>
-                      <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                        {t("auctionEligible")} ({eligible.length})
-                      </p>
+                      <div className="mb-2 flex items-center justify-between gap-3">
+                        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                          {t("auctionEligible")} ({eligible.length})
+                        </p>
+                        <div className="no-print flex items-center gap-1 rounded-full border bg-muted/40 p-0.5">
+                          <button
+                            type="button"
+                            onClick={() => setEligibleDisplay("etiquettes")}
+                            className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
+                              eligibleDisplay === "etiquettes"
+                                ? "bg-background text-foreground shadow-sm"
+                                : "text-muted-foreground hover:text-foreground"
+                            }`}
+                          >
+                            <Tag className="size-3.5" />
+                            {t("aucViewLabels")}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEligibleDisplay("tableau")}
+                            className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
+                              eligibleDisplay === "tableau"
+                                ? "bg-background text-foreground shadow-sm"
+                                : "text-muted-foreground hover:text-foreground"
+                            }`}
+                          >
+                            <Table2 className="size-3.5" />
+                            {t("aucViewTable")}
+                          </button>
+                        </div>
+                      </div>
                       {eligible.length === 0 ? (
                         <p className="py-6 text-center text-sm text-muted-foreground">
                           {t("noEligibleItems")}
                         </p>
+                      ) : eligibleDisplay === "etiquettes" ? (
+                        /* --- Vue étiquettes --- */
+                        <div className="grid gap-3 md:grid-cols-2">
+                          {eligible.map((i) => (
+                            <div
+                              key={i._id}
+                              className="break-inside-avoid rounded-xl border border-dashed border-info/50 bg-info/5 p-4 text-xs print:border-info"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <p className="font-mono text-sm font-semibold">{i.reference}</p>
+                                {i.plateNumber ? <Badge variant="secondary">{i.plateNumber}</Badge> : null}
+                              </div>
+                              <p className="mt-1 text-sm font-medium">{i.label}</p>
+                              <p className="mt-2 text-muted-foreground">{catLabel(i.category)}</p>
+                              <p className="mt-1 text-muted-foreground">
+                                {t("thBrandModel")}: {i.brand ? `${i.brand} ${i.model ?? ""}`.trim() : "—"}
+                                {i.color ? ` · ${i.color}` : ""}
+                              </p>
+                              <p className="mt-1 text-muted-foreground">
+                                {t("thOwner")}: {i.ownerName} · {i.ownerPhone ?? "—"}
+                              </p>
+                              <p className="mt-1 text-muted-foreground">
+                                {t("fSeizingAuthority")}: {i.seizingAuthority ?? "—"} · PV: {i.seizurePvNumber ?? "—"}
+                              </p>
+                              <p className="mt-2 text-amber-700 dark:text-amber-400">
+                                {t("thEntryDate")}: {fmtDate(i.enteredAt, lang)} · {Math.max(0, Math.floor((Date.now() - i.enteredAt) / 86400000))} {t("daysInPark")}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
                       ) : (
+                        /* --- Vue tableau complet --- */
                         <Table>
                           <TableHeader>
                             <TableRow className="hover:bg-transparent">
@@ -439,8 +503,14 @@ export default function Auction() {
                               <TableHead>{t("thDesignation")}</TableHead>
                               <TableHead>{t("category")}</TableHead>
                               <TableHead>{t("thPlate")}</TableHead>
+                              <TableHead>{t("thBrandModel")}</TableHead>
+                              <TableHead>{t("fColor")}</TableHead>
                               <TableHead>{t("thOwner")}</TableHead>
-                              <TableHead className="pe-6 text-end">{t("thEntryDate")}</TableHead>
+                              <TableHead>{t("thPhone")}</TableHead>
+                              <TableHead>{t("fSeizingAuthority")}</TableHead>
+                              <TableHead>{t("fSeizurePv")}</TableHead>
+                              <TableHead>{t("thEntryDate")}</TableHead>
+                              <TableHead className="pe-6 text-end">{t("daysInPark")}</TableHead>
                             </TableRow>
                           </TableHeader>
                           <TableBody>
@@ -456,9 +526,23 @@ export default function Auction() {
                                 <TableCell className="font-mono text-xs">
                                   {i.plateNumber ?? "—"}
                                 </TableCell>
+                                <TableCell>
+                                  {i.brand ? `${i.brand} ${i.model ?? ""}`.trim() : "—"}
+                                </TableCell>
+                                <TableCell>{i.color ?? "—"}</TableCell>
                                 <TableCell>{i.ownerName}</TableCell>
-                                <TableCell className="pe-6 text-end text-sm">
+                                <TableCell className="font-mono text-xs">
+                                  {i.ownerPhone ?? "—"}
+                                </TableCell>
+                                <TableCell>{i.seizingAuthority ?? "—"}</TableCell>
+                                <TableCell className="font-mono text-xs">
+                                  {i.seizurePvNumber ?? "—"}
+                                </TableCell>
+                                <TableCell className="text-sm">
                                   {fmtDate(i.enteredAt, lang)}
+                                </TableCell>
+                                <TableCell className="pe-6 text-end text-sm">
+                                  {Math.max(0, Math.floor((Date.now() - i.enteredAt) / 86400000))}
                                 </TableCell>
                               </TableRow>
                             ))}
