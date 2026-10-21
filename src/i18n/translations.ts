@@ -185,6 +185,24 @@ const fr = {
   photoMaxReached: "Maximum de 4 photos par bien.",
   photoUploadFailed: "Échec de l'ajout de la photo.",
   photoRemoveFailed: "Échec de la suppression de la photo.",
+
+  // Préremplissage IA du formulaire d'entrée (reconnaissance photo)
+  aiFillTitle: "Préremplissage par photo (IA)",
+  aiFillDesc:
+    "Prenez ou importez une photo du bien : l'IA lit la plaque et les caractéristiques visibles, puis préremplit les champs du formulaire par défaut.",
+  aiTake: "Capturer",
+  aiPick: "Importer une image",
+  aiAnalyzing: "Analyse en cours…",
+  aiApplied: "Champs préremplis par l'IA — vérifiez avant d'enregistrer.",
+  aiNoFields:
+    "Aucune information lisible détectée sur cette photo. Complétez manuellement.",
+  aiTooLarge: "Photo trop volumineuse. Réessayez avec une image plus légère.",
+  aiUnavailable:
+    "Reconnaissance IA indisponible (clé d'intégration absente). Complétez manuellement.",
+  aiUnreadable:
+    "L'IA n'a pas renvoyé de réponse exploitable. Réessayez ou complétez manuellement.",
+  aiFailed: "Échec de la reconnaissance IA. Réessayez.",
+
   saveEntry: "Enregistrer l'entrée",
   entrySuccess: "Bien saisi enregistré — entrée à la fourrière confirmée",
   errorGeneric: "Erreur lors de l'enregistrement",
@@ -743,6 +761,24 @@ const ar: Record<TranslationKey, string> = {
   photoMaxReached: "الحد الأقصى 4 صور لكل محجوز.",
   photoUploadFailed: "فشل إضافة الصورة.",
   photoRemoveFailed: "فشل حذف الصورة.",
+
+  // Préremplissage IA du formulaire d'entrée (reconnaissance photo)
+  aiFillTitle: "الملء التلقائي من الصورة (الذكاء الاصطناعي)",
+  aiFillDesc:
+    "التقط أو استورد صورة المحجوز : يقرأ النموذج اللوحة والخصائص المرئية ثم يملأ حقول الاستمارة تلقائياً.",
+  aiTake: "التقاط",
+  aiPick: "استيراد صورة",
+  aiAnalyzing: "جاري التحليل…",
+  aiApplied: "تم ملء الحقول بالذكاء الاصطناعي — تحقق منها قبل الحفظ.",
+  aiNoFields:
+    "لم يُعثر على معلومات مقروءة في هذه الصورة. أكمل يدوياً.",
+  aiTooLarge: "الصورة كبيرة جداً. أعد المحاولة بصورة أخف.",
+  aiUnavailable:
+    "التعرف الذكي غير متاح (مفتاح التكامل مفقود). أكمل يدوياً.",
+  aiUnreadable:
+    "لم يُعد النموذج إجابة قابلة للاستخدام. أعد المحاولة أو أكمل يدوياً.",
+  aiFailed: "فشل التعرف الذكي على الصورة. أعد المحاولة.",
+
   saveEntry: "حفظ الإدخال",
   entrySuccess: "تم تسجيل المحجوز — تأكيد الإدخال إلى المستودع",
   errorGeneric: "خطأ أثناء التسجيل",

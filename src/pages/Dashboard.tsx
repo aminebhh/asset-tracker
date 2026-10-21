@@ -35,6 +35,10 @@ import {
   ItemPhotoPicker,
   type LocalPhotoItem,
 } from "@/components/ItemPhotoPicker";
+import {
+  EntryAiFill,
+  type AiRecognizedFields,
+} from "@/components/EntryAiFill";
 import { useAuth } from "@/hooks/use-auth";
 import { PrintHeader } from "@/components/PrintHeader";
 import { usePrintStyles } from "@/hooks/use-print";
@@ -68,7 +72,7 @@ import {
   Trash2,
   User,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { parseQrPayload } from "@/lib/qr";
 
@@ -202,6 +206,12 @@ export default function Dashboard() {
   );
   const [entryPhotos, setEntryPhotos] = useState<LocalPhotoItem[]>([]);
   const [photoRefresh, setPhotoRefresh] = useState(0);
+  /** Selects contrôlés du formulaire d'entrée (préremplissables par l'IA). */
+  const [entrySelects, setEntrySelects] = useState<{
+    category: ItemDoc["category"];
+    locationId: string;
+  }>({ category: "automobile", locationId: "none" });
+  const entryFormRef = useRef<HTMLFormElement | null>(null);
 
   const results = useQuery(api.assets.searchItems, {
     q: q.trim() || undefined,
@@ -311,27 +321,70 @@ export default function Dashboard() {
     setEntryPhotos([]);
   };
 
+  /**
+   * Préremplissage des champs par la reconnaissance IA : chaque champ
+   * détecté devient la valeur par défaut du formulaire d'entrée.
+   * Les inputs non contrôlés sont remplis en DOM ; les Selects passent
+   * par l'état contrôlé `entrySelects` (axe catégorie / emplacement).
+   */
+  const applyAiFields = (f: AiRecognizedFields) => {
+    const form = entryFormRef.current;
+    if (form) {
+      const set = (id: string, val?: string) => {
+        if (!val) return;
+        const el = form.elements.namedItem(id);
+        if (
+          el instanceof HTMLInputElement ||
+          el instanceof HTMLTextAreaElement
+        ) {
+          el.value = val;
+        }
+      };
+      set("label", f.label);
+      set("plateNumber", f.plateNumber);
+      set("brand", f.brand);
+      set("model", f.model);
+      set("color", f.color);
+      set("ownerName", f.ownerName);
+      set("ownerPhone", f.ownerPhone);
+      set("seizingAuthority", f.seizingAuthority);
+      set("seizurePvNumber", f.seizurePvNumber);
+      set("notes", f.notes);
+    }
+    setEntrySelects((prev) => ({
+      ...prev,
+      category: Object.keys(CATEGORY_KEYS).includes(
+        f.category ?? "__none",
+      )
+        ? (f.category as ItemDoc["category"])
+        : prev.category,
+    }));
+  };
+
   const handleEntry = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
+    // Catégorie / emplacement : Selects contrôlés (préremplissables par l'IA).
+    const locationId = entrySelects.locationId;
     try {
       const id = await registerEntry({
         label: String(fd.get("label") ?? "").trim(),
-        category: String(fd.get("category") ?? "autre") as ItemDoc["category"],
+        category: entrySelects.category,
         ownerName: String(fd.get("ownerName") ?? "").trim(),
         plateNumber: String(fd.get("plateNumber") ?? "").trim() || undefined,
         brand: String(fd.get("brand") ?? "").trim() || undefined,
         model: String(fd.get("model") ?? "").trim() || undefined,
         color: String(fd.get("color") ?? "").trim() || undefined,
         ownerPhone: String(fd.get("ownerPhone") ?? "").trim() || undefined,
-        seizingAuthority: String(fd.get("seizingAuthority") ?? "").trim() || undefined,
-        seizurePvNumber: String(fd.get("seizurePvNumber") ?? "").trim() || undefined,
+        seizingAuthority:
+          String(fd.get("seizingAuthority") ?? "").trim() || undefined,
+        seizurePvNumber:
+          String(fd.get("seizurePvNumber") ?? "").trim() || undefined,
         notes: String(fd.get("notes") ?? "").trim() || undefined,
         entryDate: String(fd.get("entryDate") ?? "").trim() || undefined,
         locationId:
-          fd.get("locationId") &&
-          String(fd.get("locationId")) !== "none"
-            ? (String(fd.get("locationId")) as Id<"locations">)
+          locationId !== "none"
+            ? (locationId as Id<"locations">)
             : undefined,
       });
       toast.success(t("entrySuccess"));
@@ -469,6 +522,12 @@ export default function Dashboard() {
     }
   };
 
+  // Ouvre le formulaire d'entrée avec ses valeurs par défaut (dont selects IA).
+  const openEntryDialog = () => {
+    setEntrySelects({ category: "automobile", locationId: "none" });
+    setDialog({ kind: "entry" });
+  };
+
   // Nettoie l'URL après ouverture via ?qr= / ?scan=1 (sans setState).
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -518,7 +577,7 @@ export default function Dashboard() {
             <ExcelImportButton />
             <Button
               className="gap-2 shadow-card"
-              onClick={() => setDialog({ kind: "entry" })}
+              onClick={openEntryDialog}
             >
               <LogIn className="size-4" />
               {t("newEntry")}
@@ -1099,7 +1158,11 @@ export default function Dashboard() {
               </CardTitle>
               <CardDescription>{t("entryDesc")}</CardDescription>
             </CardHeader>
-            <form onSubmit={handleEntry}>
+            {/* Préremplissage IA : photo → reconnaissance → valeurs par défaut */}
+            <div className="px-6 pb-1">
+              <EntryAiFill onFields={applyAiFields} />
+            </div>
+            <form onSubmit={handleEntry} ref={entryFormRef}>
               <CardContent className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="entryDate">{t("entryDateLabel")} *</Label>
@@ -1123,7 +1186,15 @@ export default function Dashboard() {
                 </div>
                 <div className="space-y-2">
                   <Label>{t("fCategory")} *</Label>
-                  <Select name="category" defaultValue="automobile">
+                  <Select
+                    value={entrySelects.category}
+                    onValueChange={(v) =>
+                      setEntrySelects((prev) => ({
+                        ...prev,
+                        category: v as ItemDoc["category"],
+                      }))
+                    }
+                  >
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
@@ -1178,7 +1249,12 @@ export default function Dashboard() {
                 </div>
                 <div className="space-y-2">
                   <Label>{t("fLocation")}</Label>
-                  <Select name="locationId" defaultValue="none">
+                  <Select
+                    value={entrySelects.locationId}
+                    onValueChange={(v) =>
+                      setEntrySelects((prev) => ({ ...prev, locationId: v }))
+                    }
+                  >
                     <SelectTrigger>
                       <SelectValue placeholder={t("choose")} />
                     </SelectTrigger>
