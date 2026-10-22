@@ -61,7 +61,10 @@ export function EntryAiFill({
 
       const res = await recognize({ imageBase64: base64, mediaType });
       if ("error" in res) {
-        toast.error(t(aiErrorKey(res.error)));
+        toast.error(t(aiErrorKey(res.error)), {
+          // Détail technique (status HTTP / code réseau) pour le diagnostic.
+          description: res.detail || undefined,
+        });
         return;
       }
       const filled = Object.values(res).filter(Boolean).length;
@@ -90,6 +93,7 @@ export function EntryAiFill({
         return "aiUnavailable";
       case "ai-unreadable":
         return "aiUnreadable";
+      case "ai-network":
       default:
         return "aiFailed";
     }

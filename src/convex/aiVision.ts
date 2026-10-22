@@ -112,7 +112,10 @@ export const recognizeItem = action({
     imageBase64: v.string(),
     mediaType: v.optional(v.string()),
   },
-  handler: async (ctx, args): Promise<RecognizedItem | { error: string }> => {
+  handler: async (
+    ctx,
+    args,
+  ): Promise<RecognizedItem | { error: string; detail?: string }> => {
     const userId = await getAuthUserId(ctx);
     if (userId === null) throw new Error("401: Authentification requise");
 
@@ -170,9 +173,27 @@ export const recognizeItem = action({
       };
       content = data?.choices?.[0]?.message?.content ?? "";
     } catch (error) {
-      const status =
-        (error as { response?: { status?: number } })?.response?.status ?? 0;
-      return { error: status ? `ai-failed-${status}` : "ai-failed" };
+      const httpError = error as {
+        response?: { status?: number; data?: { error?: string } };
+        code?: string;
+      };
+      const status = httpError.response?.status ?? 0;
+      const detail =
+        httpError.code ??
+        (error instanceof Error ? error.message : String(error)) ??
+        "";
+      // Jamais stringify complet : la réponse peut contenir les headers.
+      const gatewayDetail =
+        typeof httpError.response?.data?.error === "string"
+          ? httpError.response.data.error.slice(0, 160)
+          : "";
+      console.error(
+        `[aiVision] gateway error status=${status} detail=${detail} gateway=${gatewayDetail}`,
+      );
+      return {
+        error: status ? `ai-failed-${status}` : "ai-network",
+        detail: (gatewayDetail || detail).slice(0, 160),
+      };
     }
 
     const parsed = extractJsonObject(content);
