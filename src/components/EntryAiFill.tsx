@@ -55,9 +55,16 @@ export function EntryAiFill({
     try {
       const blob = await compressImage(file);
       const dataUrl = await blobToDataUrl(blob);
-      const sep = dataUrl.indexOf(",") + 1;
-      const mediaType = dataUrl.slice(5, sep).replace(/;base64$/, "");
-      const base64 = dataUrl.slice(sep);
+      // Format : "data:<mime>;base64,<payload>" — le MIME est entre "data:"
+      // et le premier ";" (bug corrigé : ";base64," ne doit jamais rester
+      // dans le type, sinon l'URL de données est invalide pour le modèle).
+      const comma = dataUrl.indexOf(",");
+      const semi = dataUrl.indexOf(";");
+      const mediaType = dataUrl.slice(
+        5,
+        semi > 0 && semi < comma ? semi : comma,
+      );
+      const base64 = dataUrl.slice(comma + 1);
 
       const res = await recognize({ imageBase64: base64, mediaType });
       if ("error" in res) {

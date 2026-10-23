@@ -30,9 +30,10 @@ const SYSTEM_PROMPT = `Tu es un assistant de saisie pour la fourrière municipal
 À partir de la photo (véhicule, objet, ou document de procès-verbal), extrais les informations visibles du bien saisi.
 Réponds UNIQUEMENT avec un objet JSON, sans texte autour, avec exactement ces clés :
 {
-  "label": string,            // désignation courte du bien, ex. "Voiture Toyota Corolla" (obligatoire si identifiable)
-  "category": string,         // une valeur exacte parmi : automobile, moto, velo, electromenager, outil, autre
+  "label": string,            // désignation PRÉCISE du bien avec marque et gamme si identifiable, ex. "Volkswagen Tiguan", "Toyota Corolla" — jamais juste "Voiture" (obligatoire si identifiable)
+  "category": string,         // EXACTEMENT l'une de ces valeurs en minuscules : "automobile" (toute voiture/4 roues), "moto", "velo", "electromenager", "outil", "autre"
   "plateNumber": string,      // plaque d'immatriculation lue sur la photo (caractères exacts), ou ""
+                              // (plaque tunisienne : transcris « تونس » en "TN", ex. « 231 تونس 7933 » → « 231 TN 7933 »)
   "brand": string,            // marque visible (Toyota, Samsung, Boser...), ou ""
   "model": string,            // modèle / référence visible, ou ""
   "color": string,            // couleur dominante du bien en français ("blanc", "rouge"...), ou ""
@@ -132,8 +133,13 @@ export const recognizeItem = action({
       process.env.VLY_INTEGRATION_BASE_URL || "https://integrations.vly.ai";
     const url = `${base.replace(/\/+$/, "")}/v1/llm/chat/completions`;
     const model = process.env.VLY_VISION_MODEL || "gpt-4o-mini";
-    const mediaType = args.mediaType?.startsWith("image/")
-      ? args.mediaType
+    // Type MIME strictement contrôlé : seul un sous-ensemble image est
+    // accepté — un type fautif casserait l'URL de données (image illisible
+    // pour le modèle → champs vides). Défaut : JPEG.
+    const mediaType = /^image\/(jpeg|jpg|png|webp)$/.test(
+      args.mediaType ?? "",
+    )
+      ? (args.mediaType as string)
       : "image/jpeg";
 
     const messages = [
