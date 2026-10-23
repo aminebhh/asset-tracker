@@ -124,6 +124,7 @@ export function usePrintStyles() {
 
     // Laisse le DOM se mettre à jour avant l'impression
     setTimeout(() => {
+      fitOnePage(document.getElementById("parc-print-root"));
       window.print();
       document.getElementById("parc-print-root")?.remove();
       document.body.removeAttribute("data-printing");
@@ -132,4 +133,27 @@ export function usePrintStyles() {
   }, []);
 
   return { printElement };
+}
+
+/** Hauteur utile d'une page A4 paysage (210 mm − marges 8/12 mm) à 96 dpi. */
+const ONE_PAGE_HEIGHT_PX = 715;
+
+/**
+ * Fiche bien : la zone marquée « print-fit-one-page » est toujours imprimée
+ * sur UNE seule page A4 — si son contenu dépasse la hauteur utile, il est
+ * mis à l'échelle (réduction proportionnelle) plutôt que paginé en 2 pages.
+ */
+function fitOnePage(root: HTMLElement | null) {
+  if (!root) return;
+  const area = root.querySelector<HTMLElement>(".print-area.print-fit-one-page");
+  if (!area) return;
+  const contentHeight = area.scrollHeight;
+  if (contentHeight <= ONE_PAGE_HEIGHT_PX) return;
+  const scale = Math.max(0.55, ONE_PAGE_HEIGHT_PX / contentHeight);
+  const wrapper = document.createElement("div");
+  wrapper.style.transform = `scale(${scale})`;
+  wrapper.style.transformOrigin = "top left";
+  wrapper.style.width = `${100 / scale}%`;
+  area.replaceWith(wrapper);
+  wrapper.appendChild(area);
 }

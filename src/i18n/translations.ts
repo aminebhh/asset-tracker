@@ -194,6 +194,7 @@ const fr = {
   aiPick: "Importer une image",
   aiAnalyzing: "Analyse en cours…",
   aiApplied: "Champs préremplis par l'IA — vérifiez avant d'enregistrer.",
+  aiPhotoAdded: "Photo ajoutée à la galerie du bien.",
   aiNoFields:
     "Aucune information lisible détectée sur cette photo. Complétez manuellement.",
   aiTooLarge: "Photo trop volumineuse. Réessayez avec une image plus légère.",
@@ -770,6 +771,7 @@ const ar: Record<TranslationKey, string> = {
   aiPick: "استيراد صورة",
   aiAnalyzing: "جاري التحليل…",
   aiApplied: "تم ملء الحقول بالذكاء الاصطناعي — تحقق منها قبل الحفظ.",
+  aiPhotoAdded: "أُضيفت الصورة إلى معرض المحجوز.",
   aiNoFields:
     "لم يُعثر على معلومات مقروءة في هذه الصورة. أكمل يدوياً.",
   aiTooLarge: "الصورة كبيرة جداً. أعد المحاولة بصورة أخف.",

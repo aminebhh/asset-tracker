@@ -870,7 +870,9 @@ export default function Dashboard() {
               </div>
             </div>
 
-            <div className="print-area space-y-5 px-6 py-6">
+            {/* Fiche imprimable : tenue garantie sur une seule page A4
+                (mise à l'échelle automatique, cf. use-print.ts). */}
+            <div className="print-area print-fit-one-page space-y-5 px-6 py-6">
               <div className="hidden print:block">
                 <PrintHeader title={t("assetCardTitle")} />
               </div>
@@ -1158,9 +1160,28 @@ export default function Dashboard() {
               </CardTitle>
               <CardDescription>{t("entryDesc")}</CardDescription>
             </CardHeader>
-            {/* Préremplissage IA : photo → reconnaissance → valeurs par défaut */}
+            {/* Préremplissage IA : photo → reconnaissance + ajout galerie →
+                valeurs par défaut. La photo (capture ou import) rejoint la
+                galerie ci-dessous : supprimable avant l'enregistrement. */}
             <div className="px-6 pb-1">
-              <EntryAiFill onFields={applyAiFields} />
+              <EntryAiFill
+                onFields={applyAiFields}
+                photosCount={entryPhotos.length}
+                onPhoto={({ file, url }) =>
+                  setEntryPhotos((prev) =>
+                    prev.length >= 4
+                      ? prev
+                      : [
+                          ...prev,
+                          {
+                            id: `ai-${Date.now()}-${prev.length}`,
+                            url,
+                            file,
+                          },
+                        ],
+                  )
+                }
+              />
             </div>
             <form onSubmit={handleEntry} ref={entryFormRef}>
               <CardContent className="grid gap-4 sm:grid-cols-2">

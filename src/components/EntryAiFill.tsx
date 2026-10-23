@@ -1,7 +1,7 @@
 import { api } from "@/convex/_generated/api";
 import { useI18n } from "@/i18n/I18nContext";
 import type { TranslationKey } from "@/i18n/translations";
-import { compressImage } from "@/lib/image";
+import { blobToJpegFile, compressImage } from "@/lib/image";
 import { useAction } from "convex/react";
 import { Camera, Image as ImageIcon, Loader2, WandSparkles } from "lucide-react";
 import { useRef, useState } from "react";
@@ -31,10 +31,19 @@ export type AiRecognizedFields = {
   notes?: string;
 };
 
+/** Maximum de photos par bien (doit suivre itemPhotos.MAX_PHOTOS_PER_ITEM). */
+const MAX_PHOTOS = 4;
+
 export function EntryAiFill({
   onFields,
+  onPhoto,
+  photosCount = 0,
 }: {
   onFields: (fields: AiRecognizedFields) => void;
+  /** Ajoute la photo analysée dans la galerie du bien (saisie en cours). */
+  onPhoto?: (photo: { file: File; url: string }) => void;
+  /** Nombre de photos déjà présentes dans la galerie (max 4). */
+  photosCount?: number;
 }) {
   const { t } = useI18n();
   const cameraRef = useRef<HTMLInputElement | null>(null);
@@ -50,10 +59,29 @@ export function EntryAiFill({
       reader.readAsDataURL(blob);
     });
 
-  const analyze = async (file: File) => {
+  const hasRoom = (photosCount ?? 0) < MAX_PHOTOS && !!onPhoto;
+
+  const addToGallery = (blob: Blob) => {
+    if (!onPhoto) return;
+    onPhoto({
+      file: blobToJpegFile(blob, photosCount),
+      url: URL.createObjectURL(blob),
+    });
+    toast.success(t("aiPhotoAdded"));
+  };
+
+  const analyze = async (file: File, source: "camera" | "gallery") => {
     setBusy(true);
     try {
       const blob = await compressImage(file);
+      // Capture directe : la photo part aussitôt dans la galerie du bien
+      // (supprimable/échangeable depuis la galerie en cas de flap taille),
+      // puis la reconnaissance est lancée sur la même image.
+      if (source === "camera") {
+        if (hasRoom) addToGallery(blob);
+        else toast.error(t("photoMaxReached"));
+      }
+
       const dataUrl = await blobToDataUrl(blob);
       // Format : "data:<mime>;base64,<payload>" — le MIME est entre "data:"
       // et le premier ";" (bug corrigé : ";base64," ne doit jamais rester
@@ -80,6 +108,12 @@ export function EntryAiFill({
         return;
       }
       onFields(res);
+      // Import : la photo ne rejoint la galerie que si la reconnaissance
+      // a effectivement réussi (champs détectés).
+      if (source === "gallery") {
+        if (hasRoom) addToGallery(blob);
+        else toast.error(t("photoMaxReached"));
+      }
       toast.success(t("aiApplied"));
     } catch (err) {
       if (err instanceof Error && err.message === "not-image") {
@@ -117,7 +151,7 @@ export function EntryAiFill({
         onChange={(e) => {
           const file = e.target.files?.[0];
           e.target.value = "";
-          if (file) void analyze(file);
+          if (file) void analyze(file, "camera");
         }}
       />
       <input
@@ -128,7 +162,7 @@ export function EntryAiFill({
         onChange={(e) => {
           const file = e.target.files?.[0];
           e.target.value = "";
-          if (file) void analyze(file);
+          if (file) void analyze(file, "gallery");
         }}
       />
     </>
